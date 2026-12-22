@@ -1,0 +1,70 @@
+name: daily
+
+on:
+  schedule:
+    - cron: "30 2 * * *"     # every day, 08:00 India time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  collect-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        run: |
+          pip install pytest
+          pytest -q
+
+      - name: Get the data branch (created on the first run)
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          if git ls-remote --exit-code --heads "$REMOTE" data >/dev/null 2>&1; then
+            git clone --depth 1 --branch data "$REMOTE" data
+          else
+            mkdir data
+            git -C data init -b data
+            git -C data remote add origin "$REMOTE"
+          fi
+
+      - name: Collect today's postings
+        run: python -m ghostjobs.collect --data data
+
+      - name: Save the data branch
+        run: |
+          git -C data add -A
+          if git -C data diff --cached --quiet; then
+            echo "No changes today"
+          else
+            git -C data -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "data: snapshot $(date -u +%F)"
+            git -C data push origin data
+          fi
+
+      - name: Build the dashboard data
+        run: python -m ghostjobs.summary --data data --out site/summary.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
