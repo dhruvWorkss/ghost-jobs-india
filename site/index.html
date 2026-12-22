@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Jobs India: which companies leave jobs open for months?</title>
+<style>
+  :root { --bg:#fafaf8; --fg:#1d1d1b; --muted:#6b6b66; --card:#fff; --line:#e4e4de; --accent:#b4441f; --ok:#2f7d4f; --warn:#b7791f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161614; --fg:#ececE6; --muted:#9a9a92; --card:#1f1f1c; --line:#33332f; --accent:#e8794f; --ok:#5cb985; --warn:#d9a441; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1050px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; } h2 { font-size: 1.15rem; margin: 34px 0 10px; }
+  .sub, .note { color: var(--muted); } .note { font-size: .9rem; border-left: 3px solid var(--warn); padding: 6px 12px; background: var(--card); }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card b { display:block; font-size:1.6rem; color:var(--accent); } .card span { color:var(--muted); font-size:.85rem; }
+  table { width:100%; border-collapse: collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:.92rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align: top; }
+  th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; } td.n, th.n { text-align:right; }
+  .pill { padding:1px 8px; border-radius:99px; font-size:.8rem; font-weight:600; color:#fff; }
+  .high { background:var(--accent); } .medium { background:var(--warn); } .low { background:var(--ok); }
+  .tools { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  input[type=search] { padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); min-width:240px; }
+  a { color: var(--accent); } .why { color:var(--muted); font-size:.82rem; } .scroll { overflow-x:auto; }
+  svg { width:100%; height:140px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ghost Jobs India</h1>
+  <p class="sub">Which companies leave India job postings open for months, or keep reposting them? Built from public Greenhouse, Lever and Ashby job boards, refreshed daily.</p>
+  <p class="note"><b>A risk score, not proof.</b> Nobody outside a company can know if a role is real. The score only adds up public signals (age, evergreen titles, reposts) and the rules are in the README (high = 50+, medium = 25-49). A job that disappears may simply have been filled.</p>
+  <div class="cards" id="cards"></div>
+
+  <h2>Companies ranked by average ghost-risk score</h2>
+  <p class="sub">Only companies with at least 5 open India jobs. Click a column to sort.</p>
+  <div class="scroll"><table id="league"><thead></thead><tbody></tbody></table></div>
+
+  <h2>Highest-risk open jobs</h2>
+  <div class="tools"><input type="search" id="q" placeholder="Search title or company"><label><input type="checkbox" id="early"> Early-career roles only</label></div>
+  <div class="scroll"><table id="jobs"><thead><tr><th>Role</th><th>Company</th><th class="n">Open (days)</th><th class="n">Risk</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>Open India jobs tracked over time</h2>
+  <div id="trend"></div>
+  <p class="sub" id="gen"></p>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const pretty = t => t.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const riskOf = s => s >= 50 ? 'high' : s >= 25 ? 'medium' : 'low';
+
+fetch('summary.json').then(r => r.json()).then(d => {
+  const t = d.totals;
+  [['Open India jobs', t.open_jobs], ['Companies', t.companies], ['Median age (days)', t.median_age_days],
+   ['Open over 60 days', t.over_60_pct + '%'], ['Open over 90 days', t.over_90_pct + '%'],
+   ['Early-career roles', t.early_career_open], ['Early-career over 90 days', t.early_career_over_90_pct + '%']]
+  .forEach(([label, v]) => { const c = el('div', undefined, 'card'); c.append(el('b', v), el('span', label)); $('#cards').append(c); });
+
+  // league table (sortable)
+  const cols = [['company', 'Company'], ['open', 'Open'], ['median_age', 'Median age'], ['over_90_pct', '% over 90d'], ['high_risk', 'High-risk'], ['avg_score', 'Avg score']];
+  let sortKey = 'avg_score', dir = -1;
+  const drawLeague = () => {
+    const head = $('#league thead'), body = $('#league tbody'); head.replaceChildren(); body.replaceChildren();
+    const tr = el('tr'); cols.forEach(([k, label]) => { const th = el('th', label + (k === sortKey ? (dir < 0 ? ' ▼' : ' ▲') : ''), k === 'company' ? '' : 'n');
+      th.onclick = () => { dir = k === sortKey ? -dir : -1; sortKey = k; drawLeague(); }; tr.append(th); }); head.append(tr);
+    [...d.league].sort((a, b) => (typeof a[sortKey] === 'string' ? a[sortKey].localeCompare(b[sortKey]) : a[sortKey] - b[sortKey]) * dir).forEach(c => {
+      const r = el('tr'); r.append(el('td', pretty(c.company)), el('td', c.open, 'n'), el('td', c.median_age, 'n'), el('td', c.over_90_pct, 'n'), el('td', c.high_risk, 'n'), el('td', c.avg_score, 'n')); body.append(r); });
+  };
+  drawLeague();
+
+  // jobs list
+  const drawJobs = () => {
+    const q = $('#q').value.toLowerCase(), only = $('#early').checked, body = $('#jobs tbody'); body.replaceChildren();
+    d.top_jobs.filter(j => (!only || j.early) && (j.title + ' ' + j.company).toLowerCase().includes(q)).slice(0, 60).forEach(j => {
+      const r = el('tr'), role = el('td'), a = el('a', j.title); a.href = j.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      role.append(a, el('div', j.reasons.join(' · '), 'why'));
+      const risk = el('td', undefined, 'n'); risk.append(el('span', j.score, 'pill ' + riskOf(j.score)));
+      r.append(role, el('td', pretty(j.company)), el('td', j.age_days, 'n'), risk); body.append(r); });
+  };
+  $('#q').oninput = $('#early').onchange = drawJobs; drawJobs();
+
+  // trend (inline SVG)
+  const h = d.history;
+  if (h.length < 2) { $('#trend').append(el('p', 'The trend appears after a few days of daily snapshots.', 'sub')); }
+  else {
+    const W = 600, H = 140, P = 14, max = Math.max(...h.map(x => x.open)), min = Math.min(...h.map(x => x.open));
+    const pts = h.map((x, i) => `${P + i * (W - 2 * P) / (h.length - 1)},${H - P - (x.open - min) / ((max - min) || 1) * (H - 2 * P)}`).join(' ');
+    $('#trend').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Open jobs over time"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${pts}"/></svg>`;
+  }
+  $('#gen').textContent = 'Last updated ' + d.generated + '. Early-career means the title suggests 0-2 years (intern, associate, engineer I, etc.).';
+});
+</script>
+</body>
+</html>
