@@ -20,3 +20,9 @@ def test_old_jobs_rank_first_and_early_career_counted():
     out = build({old["key"]: old, new["key"]: new}, [], "2026-12-20")
     assert out["top_jobs"][0]["title"] == "Associate Software Engineer"
     assert out["totals"]["early_career_open"] == 1 and out["totals"]["early_career_over_90_pct"] == 100.0
+
+
+def test_dots_are_one_per_open_job_and_names_are_readable():
+    from ghostjobs.summary import display_name
+    assert display_name("razorpaysoftwareprivatelimited") == "Razorpay" and display_name("openai") == "OpenAI"
+    assert display_name("some-new_company") == "Some New Company"

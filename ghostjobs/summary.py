@@ -15,6 +15,18 @@ from .scoring import score_all
 
 MIN_OPEN_FOR_LEAGUE = 5   # tiny boards are too noisy to rank
 
+# Board tokens are lowercase with no spaces. Only the ones that read badly when title-cased need an entry.
+NAMES = {
+    "razorpaysoftwareprivatelimited": "Razorpay", "purestorage": "Pure Storage", "newrelic": "New Relic",
+    "mongodb": "MongoDB", "elevenlabs": "ElevenLabs", "openai": "OpenAI", "gitlab": "GitLab", "inmobi": "InMobi",
+    "sumologic": "Sumo Logic", "cred": "CRED", "nice": "NICE", "commvault": "Commvault", "netskope": "Netskope",
+    "paytm": "Paytm", "five9": "Five9", "zscaler": "Zscaler",
+}
+
+
+def display_name(token: str) -> str:
+    return NAMES.get(token, token.replace("-", " ").replace("_", " ").title())
+
 
 def _pct(part, whole):
     return round(100 * part / whole, 1) if whole else 0.0
@@ -32,7 +44,7 @@ def build(state: dict, history: list, today: str) -> dict:
             continue
         ages = [j["age_days"] for j in js]
         league.append({
-            "company": company, "source": source, "open": len(js),
+            "company": company, "name": display_name(company), "source": source, "open": len(js),
             "median_age": int(statistics.median(ages)),
             "over_90_pct": _pct(sum(a >= 90 for a in ages), len(js)),
             "high_risk": sum(j["risk"] == "high" for j in js),
@@ -58,7 +70,9 @@ def build(state: dict, history: list, today: str) -> dict:
         },
         "league": league,
         "top_jobs": [{**{k: j[k] for k in ("company", "title", "locations", "score", "age_days", "reasons", "url")},
-                      "early": is_early_career(j["title"])} for j in top],
+                      "name": display_name(j["company"]), "early": is_early_career(j["title"])} for j in top],
+        # One entry per open job, [age in days, score, 1 if early-career]. The dashboard draws one dot for each.
+        "dots": [[j["age_days"], j["score"], int(is_early_career(j["title"]))] for j in jobs],
         "history": history[-120:],
     }
 
