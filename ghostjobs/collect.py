@@ -1,4 +1,4 @@
-"""One daily run: fetch every company's board, update the state files.
+"""One daily run: fetch every company's board, update the state files, log the scan.
 
     python -m ghostjobs.collect --data data
 """
@@ -8,26 +8,40 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import scans
 from . import state as st
 from .providers import FetchError, fetch_company
 
 
-def run(companies: list[dict], data_dir: Path, today: str, pause: float = 0.5, fetch=fetch_company) -> dict:
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def run(companies: list[dict], data_dir: Path, today: str, pause: float = 0.5, fetch=fetch_company,
+        now=_utc_now) -> dict:
+    started_at = now()
     state = st.load(data_dir / "jobs.jsonl")
-    results, failed = {}, []
+    results, failed, per_company = {}, [], {}
     for c in companies:
         ckey = f"{c['source']}:{c['token']}"
         try:
-            results[ckey] = fetch(c["source"], c["token"])
+            jobs = fetch(c["source"], c["token"])
+            results[ckey] = jobs
+            per_company[ckey] = {"ok": True, "fetched": len(jobs)}
         except FetchError as e:
             results[ckey] = None            # leave this company's jobs untouched
             failed.append({"company": ckey, "error": str(e)[:200]})
+            per_company[ckey] = {"ok": False, "error": str(e)[:200]}
         time.sleep(pause)
     counts = st.update(state, results, today)
     st.save(data_dir / "jobs.jsonl", state)
 
     open_now = sum(1 for r in state.values() if r["gone_on"] is None)
-    row = {"date": today, **counts, "open": open_now, "companies": len(companies)}
+    scan = scans.make_record(started_at, now(), today, per_company, counts, open_now)
+    scans.append(data_dir / "scans.jsonl", scan)
+
+    # history.jsonl is the older, simpler log. Kept as it was, plus the scan status.
+    row = {"date": today, **counts, "open": open_now, "companies": len(companies), "status": scan["status"]}
     with (data_dir / "history.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
     (data_dir / "failed.json").write_text(json.dumps(failed, indent=1) + "\n", encoding="utf-8")
