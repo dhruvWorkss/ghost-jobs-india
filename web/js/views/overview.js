@@ -2,10 +2,10 @@ import { h, icon } from "../dom.js";
 import { LABEL_TEXT, EVENT_TEXT, n, pct, dateText } from "../format.js";
 import { BUCKETS, data } from "../store.js";
 import { go, href } from "../router.js";
-import { ageBars, labelDonut, mount } from "../charts.js";
+import { ageBars, labelColor, labelDonut, mount } from "../charts.js";
 import { chip, companyLink, empty, freshnessNotice, monogram, stat } from "../ui.js";
 import { openJob } from "../drawer.js";
-import { radar as makeRadar, COLORS } from "../radar.js";
+import { radar as makeRadar } from "../radar.js";
 import { reveal, whenVisible } from "../fx.js";
 import { trendLines } from "../charts.js";
 
@@ -16,11 +16,11 @@ function heroRadar() {
   svg.setAttribute("viewBox", "0 0 360 360");
   svg.setAttribute("aria-hidden", "true");
   svg.innerHTML = `
-    <defs><linearGradient id="sw" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#72b6a8" stop-opacity=".4"/><stop offset="1" stop-color="#72b6a8" stop-opacity="0"/></linearGradient></defs>
-    <g fill="none" stroke="#72b6a8" stroke-opacity=".28"><circle cx="180" cy="180" r="170"/><circle cx="180" cy="180" r="120"/><circle cx="180" cy="180" r="70"/><circle cx="180" cy="180" r="20"/>
-    <path d="M180 10v340M10 180h340" stroke-opacity=".16"/></g>
+    <defs><linearGradient id="sw" x1="1" y1="0" x2="0" y2="0"><stop offset="0" class="stop-a"/><stop offset="1" class="stop-b"/></linearGradient></defs>
+    <g><circle class="ring" cx="180" cy="180" r="170"/><circle class="ring" cx="180" cy="180" r="120"/><circle class="ring" cx="180" cy="180" r="70"/><circle class="ring" cx="180" cy="180" r="20"/>
+    <path class="axis" d="M180 10v340M10 180h340"/></g>
     <g class="sweep"><path d="M180 180 L350 180 A170 170 0 0 0 330 110 Z" fill="url(#sw)"/></g>
-    <g fill="#d9a17e"><circle cx="248" cy="116" r="4"/><circle cx="120" cy="238" r="3.5" fill="#c77e83"/><circle cx="262" cy="214" r="3"/></g>`;
+    <g><circle class="blip-a" cx="248" cy="116" r="4"/><circle class="blip-b" cx="120" cy="238" r="3.5"/><circle class="blip-a" cx="262" cy="214" r="3"/></g>`;
   return svg;
 }
 
@@ -44,14 +44,14 @@ export function render(root) {
     const c = s.label_counts[focus];
     focusBar.replaceChildren(h("span", null, "Focused on ", chip(focus), ` ${n(c)} roles`),
       h("span", { class: "grow" }),
-      h("a", { class: "btn", href: href("/jobs", { label: focus }) }, "See these roles ", icon("right", 14)),
+      h("a", { class: "btn primary", href: href("/jobs", { label: focus }) }, "See these roles ", icon("right", 14)),
       h("button", { class: "btn ghost", type: "button", onclick: () => setFocus(null) }, "Clear focus"));
   }
   function setFocus(label) {
     focus = label;
     R.setFocus(label);
     paintLegend(); paintBar();
-    ageChart?.setOption(ageBars(counts(), label ? COLORS[label] : null)(), true);
+    ageChart?.setOption(ageBars(counts(), label ? labelColor(label) : null)(), true);
     donutChart?.setOption(labelDonut(s.label_counts, LABEL_TEXT, label)(), true);
   }
 
@@ -63,18 +63,18 @@ export function render(root) {
       h("p", null, `We check the public career pages of ${n(t.companies)} companies hiring in India, every day. We show how long each role has been listed and which ones show signs they may not be hiring. We never claim a job is fake.`),
       h("div", { class: "actions" },
         s.label_counts.may_not_be_hiring > 0
-          ? h("a", { class: "btn", href: href("/jobs", { label: "may_not_be_hiring" }) }, `May not be hiring (${n(s.label_counts.may_not_be_hiring)})`)
-          : h("a", { class: "btn", href: href("/jobs", { age: "180+" }) }, `Listed 180+ days (${n(s.age_buckets[4].count)})`),
+          ? h("a", { class: "btn primary", href: href("/jobs", { label: "may_not_be_hiring" }) }, `May not be hiring (${n(s.label_counts.may_not_be_hiring)})`)
+          : h("a", { class: "btn primary", href: href("/jobs", { age: "180+" }) }, `Listed 180+ days (${n(s.age_buckets[4].count)})`),
         h("a", { class: "btn ghost", href: href("/companies") }, "Explore companies"),
         h("a", { class: "btn ghost", href: href("/method") }, "How it works"))),
 
     h("div", { class: "grid stats six section" },
-      stat({ n: t.open_jobs }, "Open roles in India", "Listed on company pages today", "teal", "jobs"),
-      stat({ n: t.median_age_days, suffix: " days" }, "Median listing age", "Half are older than this", "sky", "clock"),
-      stat({ n: t.over_90_pct, decimals: 1, suffix: "%" }, "Listed 90+ days", "Age alone is not proof", "peach", "alert"),
-      stat({ n: t.early_career_open }, "Early-career roles", `${pct(t.early_career_over_90_pct)} listed 90+ days`, "violet", "company"),
-      stat({ n: t.with_warning_signals }, "Show a warning signal", "Any strength, any age", "rose", "info"),
-      stat({ n: t.unavailable_last_30_days }, "Stopped appearing, 30 days", "Not proof they were filled", "gold", "x")),
+      stat({ n: t.open_jobs }, "Open roles in India", "Listed on company pages today", "jobs"),
+      stat({ n: t.median_age_days, suffix: " days" }, "Median listing age", "Half are older than this", "clock"),
+      stat({ n: t.over_90_pct, decimals: 1, suffix: "%" }, "Listed 90+ days", "Age alone is not proof", "alert"),
+      stat({ n: t.early_career_open }, "Early-career roles", `${pct(t.early_career_over_90_pct)} listed 90+ days`, "company"),
+      stat({ n: t.with_warning_signals }, "Show a warning signal", "Any strength, any age", "info"),
+      stat({ n: t.unavailable_last_30_days }, "Stopped appearing, 30 days", "Not proof they were filled", "x")),
 
     h("section", { class: "section card sr" },
       h("div", { class: "radar-head" }, h("div", null, h("h2", { style: "font-size:var(--fs-lg)" }, "Every open role on one radar"),
@@ -108,7 +108,7 @@ function watchlist() {
     h("p", { class: "sub", style: "margin-bottom:8px" }, "Companies with at least 5 open roles. A high share can be normal for large employers."),
     h("div", null, ranked.map((c) => h("a", { class: "list-row", href: companyLink(c), style: "text-decoration:none" },
       monogram(c), h("div", { class: "grow" }, h("div", { class: "t" }, c.name), h("div", { class: "s" }, `${c.open_jobs} open roles`)),
-      h("span", { class: "num", style: "color:var(--peach)" }, pct(c.over_90_pct))))));
+      h("span", { class: "num", style: "color:var(--amber)" }, pct(c.over_90_pct))))));
 }
 
 function recent() {

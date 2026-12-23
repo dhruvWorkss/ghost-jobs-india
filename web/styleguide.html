@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Design system · Ghost Jobs India</title>
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <style>
+    .sg { max-width: 1100px; margin: 0 auto; padding: var(--s6) var(--s5) var(--s8); display: grid; gap: var(--s7); }
+    .sg h2 { font-size: var(--fs-lg); margin-bottom: var(--s3); }
+    .sg .row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
+    .sw { display: grid; gap: 6px; width: 150px; font-size: var(--fs-xs); }
+    .sw i { display: block; height: 56px; border-radius: var(--r-md); border: 1px solid var(--line); }
+    .sw b { font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
+    .sw span { color: var(--muted); font-family: var(--mono); }
+    .ts { display: grid; gap: var(--s3); }
+    .ts div { display: flex; align-items: baseline; gap: var(--s4); border-bottom: 1px solid var(--line-soft); padding-bottom: var(--s2); }
+    .ts small { width: 150px; color: var(--faint); font-family: var(--mono); font-size: var(--fs-xs); flex: none; }
+    .level { padding: var(--s4); border-radius: var(--r-md); border: 1px solid var(--line-soft); min-width: 150px; font-size: var(--fs-sm); }
+  </style>
+</head>
+<body>
+<main class="sg">
+  <header>
+    <p class="faint">Ghost Jobs India · design system · Phase 1 reference (dev only, not linked from the app)</p>
+    <h1 style="font-size:var(--fs-2xl);letter-spacing:var(--track-display);margin-top:8px">One brand colour. Four meaningful ones.</h1>
+    <p class="muted" style="max-width:62ch;margin-top:12px">Teal marks what you can act on. Four listing labels own four colours, each with a shape and a word. Blue and violet are secondary data series. Nothing else gets a colour.</p>
+  </header>
+
+  <section><h2>Surfaces: three depth levels</h2><div class="row" id="surfaces">
+    <div class="level" style="background:var(--bg)">Background <br><span class="faint mono" data-var="--bg"></span></div>
+    <div class="level" style="background:var(--surface)">Panel <br><span class="faint mono" data-var="--surface"></span></div>
+    <div class="level" style="background:var(--elevated)">Elevated <br><span class="faint mono" data-var="--elevated"></span></div>
+  </div></section>
+
+  <section><h2>Brand and data colours</h2><div class="row" id="swatches"></div></section>
+
+  <section><h2>Text: three levels (all AA on panel and elevated)</h2>
+    <p style="font-size:var(--fs-lg)">Primary text <span class="faint mono" data-var="--text"></span></p>
+    <p class="muted">Secondary text for descriptions and meta <span class="mono" data-var="--muted"></span></p>
+    <p class="faint">Tertiary text for notes and captions <span class="mono" data-var="--faint"></span></p></section>
+
+  <section><h2>Type scale (Inter)</h2><div class="ts">
+    <div><small>figure</small><span class="num" style="font:var(--fw-semibold) var(--fs-figure)/1 var(--font);letter-spacing:var(--track-display)">1,065</span></div>
+    <div><small>2xl hero</small><span style="font:var(--fw-semibold) var(--fs-2xl)/1.1 var(--font);letter-spacing:var(--track-display)">See beyond the job listing.</span></div>
+    <div><small>xl page title</small><span style="font:var(--fw-semibold) var(--fs-xl)/1.2 var(--font)">Every open role on one radar</span></div>
+    <div><small>lg panel title</small><span style="font:var(--fw-semibold) var(--fs-lg)/1.3 var(--font)">How long roles have been listed</span></div>
+    <div><small>md body</small><span>Roles we see on public company career pages, checked every day.</span></div>
+    <div><small>sm secondary</small><span class="muted" style="font-size:var(--fs-sm)">Half of open roles are older than this. Age alone is not proof.</span></div>
+    <div><small>xs caption</small><span class="faint" style="font-size:var(--fs-xs)">Weights rules-v1. Assessed 23 Dec 2026.</span></div>
+    <div><small>tabular numerals</small><span class="num">1,111 &nbsp; 8,888 &nbsp; 1,065 &nbsp; 35.3%</span></div>
+  </div></section>
+
+  <section><h2>Listing labels: colour + shape + word</h2><div class="row">
+    <span class="chip new">New</span><span class="chip recent">Recent</span><span class="chip old">Old</span><span class="chip may_not_be_hiring">May not be hiring</span></div>
+    <p class="faint" style="margin-top:8px;font-size:var(--fs-sm)">circle · square · triangle · diamond. The shape and word carry the meaning when colour cannot.</p></section>
+
+  <section><h2>Buttons, filters and controls</h2><div class="row">
+    <button class="btn primary">Primary action</button><button class="btn">Secondary</button><button class="btn ghost">Ghost</button><button class="btn on" aria-pressed="true">Selected</button>
+    <span class="filter-chip">Label: Old <button type="button" aria-label="Remove filter">×</button></span>
+    <span class="kbd">Ctrl K</span></div>
+    <div class="row" style="margin-top:12px"><input class="input" style="max-width:260px" placeholder="Search title, company or city" aria-label="Sample search"><select class="input" style="max-width:200px" aria-label="Sample select"><option>Any label</option></select></div></section>
+
+  <section><h2>Panels and figures</h2><div class="grid two">
+    <div class="card"><h3>Panel</h3><p class="sub">Panels sit one level above the page with a hairline border and a soft shadow.</p></div>
+    <div class="card"><div class="figure"><div class="v num">35.3%</div><div class="k">Listed 90+ days</div><div class="n">Age alone is not proof</div></div></div></div></section>
+
+  <section><h2>Notices</h2><div class="stack">
+    <div class="notice fresh"><span>✓</span><div><b>Data is current.</b> The latest scan fetched every company.</div></div>
+    <div class="notice stale"><span>!</span><div><b>Data is out of date.</b> The latest scan failed.</div></div>
+    <div class="notice info"><span>i</span><div><b>Not enough history for trends yet.</b></div></div></div></section>
+
+  <section><h2>Focus ring and motion</h2>
+    <p class="muted">Every control shows a 2px teal ring with a 2px offset on keyboard focus. Press Tab to see it: <button class="btn">First</button> <button class="btn">Second</button></p>
+    <p class="faint" style="margin-top:8px;font-size:var(--fs-sm)">Motion tokens: 120 / 200 / 360 ms, one easing curve, 8px travel. All of it is zero when the visitor asks for reduced motion.</p></section>
+</main>
+<script>
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  document.querySelectorAll("[data-var]").forEach((el) => { el.textContent = css(el.dataset.var); });
+  const sw = [["Teal (brand)", "--teal"], ["Blue (Recent, series 1)", "--blue"], ["Violet (series 2)", "--violet"], ["Amber (Old)", "--amber"], ["Rose (May not be hiring)", "--rose"]];
+  document.getElementById("swatches").innerHTML = sw.map(([n, v]) => `<div class="sw"><i style="background:var(${v})"></i><b>${n}</b><span>${css(v)}</span></div>`).join("");
+</script>
+</body>
+</html>

@@ -14,12 +14,12 @@ import * as saved from "./saved.js";
 import { reveal, stagger } from "./fx.js";
 
 const ROUTES = [
-  { path: "/", title: "Overview", icon: "overview", tint: "teal", view: overview },
-  { path: "/companies", title: "Companies", icon: "company", tint: "violet", view: companies },
-  { path: "/jobs", title: "Roles", icon: "jobs", tint: "sky", view: jobs },
-  { path: "/compare", title: "Compare", icon: "compare", tint: "peach", view: compare },
-  { path: "/saved", title: "Saved", icon: "bookmark", tint: "gold", view: savedView },
-  { path: "/method", title: "How it works", icon: "method", tint: "slate", view: method },
+  { path: "/", title: "Overview", icon: "overview", view: overview },
+  { path: "/companies", title: "Companies", icon: "company", view: companies },
+  { path: "/jobs", title: "Roles", icon: "jobs", view: jobs },
+  { path: "/compare", title: "Compare", icon: "compare", view: compare },
+  { path: "/saved", title: "Saved", icon: "bookmark", view: savedView },
+  { path: "/method", title: "How it works", icon: "method", view: method },
 ];
 
 const main = () => $("#view");
@@ -41,7 +41,6 @@ function route() {
     const first = main().querySelector(".card.flat");
     if (first && first.firstElementChild?.classList.contains("list-row")) stagger(first);
     document.title = `${entry.title} · Ghost Jobs India`;
-    document.body.dataset.page = entry.path === "/" ? "overview" : entry.path.slice(1);
     document.querySelectorAll(".nav-links a").forEach((a) => a.dataset.path === entry.path ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     if (!job) window.scrollTo({ top: 0 });
   }
@@ -53,7 +52,7 @@ function logoMark() {
   svg.setAttribute("class", "brand-mark");
   svg.setAttribute("viewBox", "0 0 32 32");
   svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = '<circle cx="16" cy="16" r="14" fill="none" stroke="#72b6a8" stroke-opacity=".5" stroke-width="1.5"/><circle cx="16" cy="16" r="8" fill="none" stroke="#72b6a8" stroke-opacity=".8" stroke-width="1.5"/><circle cx="21" cy="12" r="2.6" fill="#d9a17e"/>';
+  svg.innerHTML = '<circle cx="16" cy="16" r="14" class="mark-outer"/><circle cx="16" cy="16" r="8" class="mark-inner"/><circle cx="21" cy="12" r="2.6" class="mark-dot"/>';
   return svg;
 }
 
@@ -62,7 +61,7 @@ function shell() {
   nav.replaceChildren(
     h("a", { class: "brand", href: "#/", "aria-label": "Ghost Jobs India home" },
       logoMark(), h("div", null, h("div", { class: "brand-name" }, "Ghost Jobs India"), h("div", { class: "brand-sub" }, "See beyond the listing"))),
-    h("nav", { class: "nav-links", "aria-label": "Main" }, ROUTES.map((r) => h("a", { href: "#" + r.path, "data-path": r.path, class: `nav-${r.tint}` }, icon(r.icon, 18), r.title, r.path === "/saved" && h("span", { class: "badge", id: "saved-count", hidden: !saved.all().length }, saved.all().length)))),
+    h("nav", { class: "nav-links", "aria-label": "Main" }, ROUTES.map((r) => h("a", { href: "#" + r.path, "data-path": r.path }, icon(r.icon, 18), r.title, r.path === "/saved" && h("span", { class: "badge", id: "saved-count", hidden: !saved.all().length }, saved.all().length)))),
     h("div", { class: "nav-foot" }, h("div", null, "Labels are hints, not proof."), h("div", null, "Public career pages only.")));
 
   $("#topbar").replaceChildren(

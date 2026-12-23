@@ -1,82 +1,97 @@
-/* Design tokens. One place for colour, type, spacing and motion.
-   Direction: dark "market intelligence" dashboard with a subtle radar motif. Muted, not neon. */
+/* ============================================================================
+   Design tokens: the single source of truth for colour, type, depth and motion.
+   Rules of use
+   - ONE brand colour (teal). It marks what you can act on: navigation, focus, links, primary buttons.
+   - The four listing labels own four colours. Each label is ALWAYS paired with a shape and a word.
+   - Blue and violet are secondary DATA colours (chart series, a second company). Never for navigation.
+   - Nothing else gets a colour of its own. No per-page accents, no per-company colours.
+   ============================================================================ */
+@font-face {
+  font-family: "Inter";
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
 
-  /* surfaces */
-  --bg: #101820;
-  --surface: #19232d;
-  --elevated: #222e39;
-  --line: #2c3a47;
-  --line-soft: #233039;
+  /* ---- surfaces: three depth levels ---- */
+  --bg: #0b1118;              /* the page */
+  --bg-rgb: 11, 17, 24;
+  --scrim-rgb: 5, 9, 13;      /* behind dialogs */
+  --surface: #141f2a;         /* panels */
+  --elevated: #1c2a37;        /* raised controls, hovered rows, popovers */
+  --elevated-hover: #243545;  /* an elevated control under the pointer */
+  --line: #2b3a49;            /* borders on controls */
+  --line-soft: #1f2d3a;       /* hairlines between rows and panels */
+  --line-strong: #3a4d5e;     /* hover borders */
 
-  /* text */
+  /* ---- text: three levels. All pass WCAG AA (4.5:1) on surface and elevated ---- */
   --text: #e8edf0;
   --muted: #94a2ac;
-  --faint: #6b7b87;
+  --faint: #8494a0;
 
-  /* accents (muted) */
-  --teal: #72b6a8;
-  --peach: #d9a17e;
-  --rose: #c77e83;
-  --violet: #a79bd1;
-  --gold: #d6b56e;
-  --sky: #7fa6c9;
-  --slate: #8fa4b4;
-
-  /* meaning. Labels use hue AND a shape/word so colour is never the only cue. */
-  --c-new: var(--teal);
-  --c-recent: #8fa4b4;
-  --c-old: var(--peach);
-  --c-warn: var(--rose);
-
-  /* type */
-  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "SF Pro Display", Arial, sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-  --fs-xs: 0.75rem;
-  --fs-sm: 0.8125rem;
-  --fs-md: 0.9375rem;
-  --fs-lg: 1.125rem;
-  --fs-xl: 1.5rem;
-  --fs-2xl: clamp(1.9rem, 1.2rem + 2.4vw, 3rem);
-
-  /* space and shape */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
-  --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-
-  /* motion: balanced. Short, purposeful, never looping on content. */
-  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
-  --t-fast: 120ms;
-  --t-med: 220ms;
-  --t-slow: 420ms;
-
-  /* each page tints the interface with one accent; --accent-rgb lets us make soft glows from it */
+  /* ---- brand ---- */
+  --teal: #63d6c0;
+  --teal-rgb: 99, 214, 192;
+  --teal-hover: #7ae0cd;
+  --on-teal: #06211c;         /* text on a teal fill */
   --accent: var(--teal);
-  --accent-rgb: 114, 182, 168;
+  --accent-rgb: var(--teal-rgb);
 
+  /* ---- data hues ---- */
+  --blue: #6e9fff;
+  --violet: #a995f5;
+  --amber: #e9b978;
+  --rose: #e27f91;
+
+  /* ---- listing labels (colour + shape + word, never colour alone) ---- */
+  --c-new: var(--teal);        /* shape: circle   */
+  --c-recent: var(--blue);     /* shape: square   */
+  --c-old: var(--amber);       /* shape: triangle */
+  --c-warn: var(--rose);       /* shape: diamond  */
+
+  /* secondary data series (charts, comparisons) */
+  --series-1: var(--blue);
+  --series-2: var(--violet);
+
+  /* ---- type ---- */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font);
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  --fs-xs: 0.75rem;     /* 12  captions, chips          */
+  --fs-sm: 0.8125rem;   /* 13  secondary text, tables   */
+  --fs-md: 0.9375rem;   /* 15  body                     */
+  --fs-lg: 1.125rem;    /* 18  panel titles             */
+  --fs-xl: 1.5rem;      /* 24  page titles              */
+  --fs-2xl: clamp(2rem, 1.3rem + 2.4vw, 3.25rem);       /* hero heading */
+  --fs-figure: clamp(2.25rem, 1.5rem + 2.4vw, 3.75rem); /* primary figure */
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  --lh-tight: 1.15; --lh-body: 1.55;
+  --track-display: -0.025em;
+
+  /* ---- space and shape ---- */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
+  --control-h: 40px;
   --nav-w: 232px;
   --max: 1280px;
+
+  /* ---- depth ---- */
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 24px 60px rgba(0, 0, 0, 0.50);
+  --shadow: var(--shadow-3);
+
+  /* ---- motion: short and purposeful. Nothing loops on content. ---- */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 120ms;
+  --t-med: 200ms;
+  --t-slow: 360ms;
+  --rise: 8px;                 /* how far things travel when they appear */
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root { --t-fast: 0ms; --t-med: 0ms; --t-slow: 0ms; }
-}
-
-/* page accents (set from the router) */
-body[data-page="overview"]  { --accent: var(--teal);   --accent-rgb: 114, 182, 168; }
-body[data-page="companies"] { --accent: var(--violet); --accent-rgb: 167, 155, 209; }
-body[data-page="jobs"]      { --accent: var(--sky);    --accent-rgb: 127, 166, 201; }
-body[data-page="compare"]   { --accent: var(--peach);  --accent-rgb: 217, 161, 126; }
-body[data-page="saved"]     { --accent: var(--gold);   --accent-rgb: 214, 181, 110; }
-body[data-page="method"]    { --accent: var(--slate);  --accent-rgb: 143, 164, 180; }
-
-/* colour helpers for stat cards, monograms and nav icons */
-.a-teal   { --a: var(--teal);   --a-rgb: 114, 182, 168; }
-.a-violet { --a: var(--violet); --a-rgb: 167, 155, 209; }
-.a-sky    { --a: var(--sky);    --a-rgb: 127, 166, 201; }
-.a-peach  { --a: var(--peach);  --a-rgb: 217, 161, 126; }
-.a-gold   { --a: var(--gold);   --a-rgb: 214, 181, 110; }
-.a-rose   { --a: var(--rose);   --a-rgb: 199, 126, 131; }
-.a-slate  { --a: var(--slate);  --a-rgb: 143, 164, 180; }
+@media (pointer: coarse) { :root { --control-h: 44px; } }
+@media (prefers-reduced-motion: reduce) { :root { --t-fast: 0ms; --t-med: 0ms; --t-slow: 0ms; --rise: 0px; } }

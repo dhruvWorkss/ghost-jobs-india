@@ -4,7 +4,6 @@ import { h } from "./dom.js";
 import { LABEL_TEXT, age, place } from "./format.js";
 
 const NS = "http://www.w3.org/2000/svg";
-export const COLORS = { new: "#72b6a8", recent: "#8fa4b4", old: "#d9a17e", may_not_be_hiring: "#c77e83" };
 const MAX_AGE = 730;
 const RINGS = [[30, "30 days"], [90, "90 days"], [180, "6 months"], [365, "1 year"], [730, "2 years+"]];
 const C = 300, R = 276, SWEEP_SECONDS = 12;
@@ -25,7 +24,7 @@ export function radar(jobs, { sweep = true, compact = false, onOpen } = {}) {
     const x = (C + r * Math.cos(t)).toFixed(1), y = (C + r * Math.sin(t)).toFixed(1);
     const hot = sweep && j.age_days >= 180;     // long-listed roles flash as the sweep passes over them
     const delay = ((t / (Math.PI * 2)) * SWEEP_SECONDS).toFixed(2);
-    dots += `<circle class="dot${hot ? " hot" : ""}" data-i="${i}" data-l="${j.label}" cx="${x}" cy="${y}" r="${compact ? 2.6 : 3.2}" fill="${COLORS[j.label]}"${hot ? ` stroke="${COLORS[j.label]}" style="animation-delay:${delay}s"` : ""}/>`;
+    dots += `<circle class="dot${hot ? " hot" : ""}" data-i="${i}" data-l="${j.label}" cx="${x}" cy="${y}" r="${compact ? 2.6 : 3.2}"${hot ? ` style="animation-delay:${delay}s"` : ""}/>`;
   });
   const rings = RINGS.map(([d, text]) => `<circle cx="${C}" cy="${C}" r="${radius(d).toFixed(1)}" class="ring"/>` +
     (compact ? "" : `<text x="${C}" y="${(C - radius(d) - 4).toFixed(1)}" class="ring-label" text-anchor="middle">${text}</text>`)).join("");
@@ -37,7 +36,7 @@ export function radar(jobs, { sweep = true, compact = false, onOpen } = {}) {
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", `Radar of ${jobs.length} open roles. Distance from the centre is how long each has been listed.`);
   svg.innerHTML = `
-    <defs><linearGradient id="rsw${compact ? "c" : ""}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#72b6a8" stop-opacity=".16"/><stop offset="1" stop-color="#72b6a8" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="rsw${compact ? "c" : ""}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" class="stop-a"/><stop offset="1" class="stop-b"/></linearGradient></defs>
     <g>${rings}<path class="axis" d="M${C} ${C - R}V${C + R}M${C - R} ${C}H${C + R}"/></g>
     ${sweep ? `<g class="sweep" style="animation-duration:${SWEEP_SECONDS}s"><path d="M${C} ${C}L${C + R} ${C}A${R} ${R} 0 0 0 ${wedgeEnd[0]} ${wedgeEnd[1]}Z" fill="url(#rsw${compact ? "c" : ""})"/><path d="M${C} ${C}L${C + R} ${C}" class="beam"/></g>` : ""}
     <g class="dots">${dots}</g>`;

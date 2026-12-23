@@ -273,3 +273,88 @@ def test_reduced_motion_shows_everything_immediately(browser, tmp_path):
         assert page.evaluate("getComputedStyle(document.querySelector('.sr')).opacity") == "1"
         assert page.evaluate("getComputedStyle(document.querySelector('.radar-svg .sweep')).animationName") == "none"
         page.close()
+
+
+# ------------------------------------------------------------------ design system (phase 1)
+
+def test_inter_is_loaded_and_used_for_text_and_numerals(site):
+    page, _, _ = site
+    page.evaluate("document.fonts.ready")
+    assert page.evaluate("document.fonts.check('16px Inter')") is True
+    assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith('Inter')
+    assert page.evaluate("getComputedStyle(document.querySelector('.stat .v')).fontVariantNumeric") == "tabular-nums"
+
+
+def test_one_brand_colour_on_every_page(site):
+    """No per-page accents: the active nav indicator, links and focus ring are the same teal everywhere."""
+    page, url, _ = site
+    seen = set()
+    for route in ("#/", "#/companies", "#/jobs", "#/compare", "#/saved", "#/method"):
+        page.goto(url + route)
+        page.wait_for_selector(".nav-links a[aria-current='page']")
+        seen.add(page.evaluate("getComputedStyle(document.querySelector(\".nav-links a[aria-current='page'] svg\")).color"))
+        assert page.evaluate("document.body.hasAttribute('data-page')") is False
+    assert seen == {"rgb(99, 214, 192)"}
+
+
+def test_label_chips_use_the_four_label_colours(site):
+    page, url, _ = site
+    page.goto(url + "#/jobs")
+    page.wait_for_selector(".jobrow")
+    colours = page.evaluate("""Object.fromEntries(['new','recent','old','may_not_be_hiring'].map(k => {
+        const el = document.createElement('span'); el.className = 'chip ' + k; document.body.append(el);
+        const c = getComputedStyle(el).color; el.remove(); return [k, c]; }))""")
+    assert colours == {"new": "rgb(99, 214, 192)", "recent": "rgb(110, 159, 255)", "old": "rgb(233, 185, 120)", "may_not_be_hiring": "rgb(226, 127, 145)"}
+
+
+def test_keyboard_focus_shows_a_teal_ring(site):
+    page, _, _ = site
+    page.keyboard.press("Tab")
+    ring = page.evaluate("(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, s.outlineColor, s.outlineWidth]; })()")
+    assert ring == ["solid", "rgb(99, 214, 192)", "2px"]
+
+
+def test_primary_button_is_teal_with_dark_text(site):
+    page, _, _ = site
+    colours = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('.btn.primary')); return [s.backgroundColor, s.color]; })()")
+    assert colours == ["rgb(99, 214, 192)", "rgb(6, 33, 28)"]
+
+
+def test_companies_have_neutral_monograms_not_arbitrary_colours(site):
+    page, url, _ = site
+    page.goto(url + "#/companies")
+    page.wait_for_selector(".mono-badge")
+    assert page.evaluate("[...new Set([...document.querySelectorAll('.mono-badge')].map(e => getComputedStyle(e).color))]") == ["rgb(99, 214, 192)"]
+
+
+def test_touch_controls_are_at_least_44px_tall(browser, tmp_path):
+    with serving(exports(bigger_state()), tmp_path) as url:
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        page = ctx.new_page()
+        page.goto(url + "#/jobs")
+        page.wait_for_selector(".toolbar select")
+        small = page.evaluate("[...document.querySelectorAll('.toolbar select, .toolbar input[type=search], .toolbar .btn')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).length")
+        assert small == 0
+        ctx.close()
+
+
+def test_reduced_motion_zeroes_the_motion_tokens(browser, tmp_path):
+    with serving(exports(bigger_state()), tmp_path) as url:
+        page = browser.new_page(reduced_motion="reduce")
+        page.goto(url)
+        page.wait_for_selector("h1")
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--t-med').trim()") == "0ms"
+        page.close()
+
+
+def test_style_guide_renders_every_swatch_without_errors(browser, tmp_path):
+    with serving(exports(bigger_state()), tmp_path) as url:
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(url + "styleguide.html")
+        page.wait_for_selector(".sw")
+        assert page.locator(".sw").count() == 5 and page.locator(".chip").count() == 4
+        assert errors == []
+        page.close()

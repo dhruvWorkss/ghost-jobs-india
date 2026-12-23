@@ -5,20 +5,13 @@ import { href } from "./router.js";
 import { countUp } from "./fx.js";
 
 export const chip = (label) => h("span", { class: `chip ${label}` }, LABEL_TEXT[label]);
-const TINTS = ["teal", "violet", "sky", "peach", "gold", "rose", "slate"];
-/** A stable colour per company, from its id, so each company is recognisable at a glance. */
-export function tint(id) {
-  let x = 0;
-  for (let i = 0; i < id.length; i++) x = (x * 31 + id.charCodeAt(i)) >>> 0;
-  return TINTS[x % TINTS.length];
-}
-export const monogram = (c, big) => h("span", { class: `mono-badge a-${tint(c.id)}${big ? " lg" : ""}`, "aria-hidden": "true" }, c.initials);
+export const monogram = (c, big) => h("span", { class: `mono-badge${big ? " lg" : ""}`, "aria-hidden": "true" }, c.initials);
 
 /** `value` is a string, or {n, suffix, decimals} for a number that counts up when it scrolls into view. */
-export function stat(value, label, note, accent, iconName) {
+export function stat(value, label, note, iconName) {
   const v = h("div", { class: "v num" }, typeof value === "object" ? "" : value);
   if (typeof value === "object") countUp(v, value.n, value);
-  return h("div", { class: `card flat stat sr${accent ? ` a-${accent} tinted` : ""}` },
+  return h("div", { class: "card flat stat sr" },
     iconName && h("span", { class: "stat-icon" }, icon(iconName, 16)),
     v, h("div", { class: "k" }, label), note && h("div", { class: "n" }, note));
 }

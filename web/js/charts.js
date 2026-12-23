@@ -1,6 +1,8 @@
 // ECharts wrappers using the design tokens. Every chart can be clicked to filter, and is also available as text.
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const live = new Set();
+export const labelColor = (k) => css({ new: "--c-new", recent: "--c-recent", old: "--c-old", may_not_be_hiring: "--c-warn" }[k]);
+const alpha = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
 
 export function mount(el, buildOption, onClick) {
   if (!window.echarts) { el.textContent = "Chart library did not load."; return; }
@@ -23,18 +25,21 @@ const base = () => ({
   grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
 });
 
+// Age buckets follow the label boundaries: under 30 days is New, 30 to 89 is Recent, 90 and over is Old.
+const ageColor = (i) => [css("--c-new"), css("--c-recent"), alpha(css("--c-recent"), 0.62), css("--c-old"), alpha(css("--c-old"), 0.62)][i];
+
 export function ageBars(buckets, color) {
   return () => ({
     ...base(),
     xAxis: { type: "category", data: buckets.map((b) => b.label.replace(" days", "").replace("days or more", "+")), axisLine: { lineStyle: { color: css("--line") } }, axisTick: { show: false }, axisLabel: { color: css("--muted"), interval: 0, fontSize: 11 } },
     yAxis: { type: "value", splitLine: { lineStyle: { color: css("--line-soft") } }, axisLabel: { color: css("--faint") } },
     tooltip: { ...base().tooltip, trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => `${v} jobs` },
-    series: [{ type: "bar", barWidth: "52%", data: buckets.map((b, i) => ({ value: b.count, itemStyle: { color: color || [css("--teal"), css("--sky"), css("--violet"), css("--peach"), css("--rose")][i], borderRadius: [6, 6, 0, 0] } })), cursor: "pointer" }],
+    series: [{ type: "bar", barWidth: "52%", data: buckets.map((b, i) => ({ value: b.count, itemStyle: { color: color || ageColor(i), borderRadius: [6, 6, 0, 0] } })), cursor: "pointer" }],
   });
 }
 
 export function labelDonut(counts, names, focus) {
-  const colors = { new: css("--c-new"), recent: css("--c-recent"), old: css("--c-old"), may_not_be_hiring: css("--c-warn") };
+  const colors = { new: labelColor("new"), recent: labelColor("recent"), old: labelColor("old"), may_not_be_hiring: labelColor("may_not_be_hiring") };
   return () => ({
     ...base(),
     tooltip: { ...base().tooltip, trigger: "item", formatter: "{b}: {c} jobs ({d}%)" },
@@ -54,8 +59,8 @@ export function trendLines(days) {
     yAxis: { type: "value", splitLine: { lineStyle: { color: css("--line-soft") } }, axisLabel: { color: css("--faint") } },
     tooltip: { ...base().tooltip, trigger: "axis" },
     series: [
-      { name: "Newly listed", type: "line", smooth: false, data: days.map((d) => d.new), itemStyle: { color: css("--teal") }, lineStyle: { width: 2.5 } },
-      { name: "Stopped appearing", type: "line", smooth: false, data: days.map((d) => d.gone), itemStyle: { color: css("--peach") }, lineStyle: { width: 2.5 } },
+      { name: "Newly listed", type: "line", smooth: false, data: days.map((d) => d.new), itemStyle: { color: css("--series-1") }, lineStyle: { width: 2.5 } },
+      { name: "Stopped appearing", type: "line", smooth: false, data: days.map((d) => d.gone), itemStyle: { color: css("--series-2") }, lineStyle: { width: 2.5 } },
     ],
   });
 }
