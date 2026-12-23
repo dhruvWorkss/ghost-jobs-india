@@ -78,7 +78,7 @@ def test_overview_shows_the_tagline_freshness_and_real_totals(site):
     page, _, _ = site
     assert page.locator("h1").first.inner_text() == "See beyond the job listing."
     assert "Data is current" in page.locator(".notice").first.inner_text()
-    assert page.locator(".stat .v").first.inner_text() == "10"        # open roles in the fixture
+    page.wait_for_function("document.querySelector('.stat .v').textContent === '10'")   # counts up to the real total
 
 
 def test_trends_show_an_honest_empty_state_without_history(site):
@@ -189,4 +189,87 @@ def test_a_missing_data_file_shows_an_error_and_no_numbers(browser, tmp_path):
         page.goto(url)
         page.wait_for_selector(".notice")
         assert "could not be loaded" in page.inner_text("#view") and page.locator(".stat").count() == 0
+        page.close()
+
+
+# ------------------------------------------------------------------ interactivity
+
+def test_radar_plots_every_open_role_and_opens_the_drawer_on_click(site):
+    page, _, _ = site
+    page.wait_for_selector(".radar-svg .dot", state="attached")
+    assert page.locator(".radar-svg .dot").count() == 10                 # one dot per open role in the fixture
+    page.locator(".radar-svg .dot").first.dispatch_event("click")
+    page.wait_for_selector('[role="dialog"] h2')
+    assert "Why this label" in page.inner_text(".drawer")
+
+
+def test_radar_hover_shows_the_role(site):
+    page, _, _ = site
+    dot = page.locator(".radar-svg .dot").first
+    dot.scroll_into_view_if_needed()
+    box = dot.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.wait_for_selector(".radar-tip:not([hidden])")
+    assert "listed" in page.inner_text(".radar-tip")
+
+
+def test_focusing_a_label_dims_the_radar_and_updates_the_bar(site):
+    page, _, _ = site
+    page.click('.legend-btn:has-text("Old")')
+    assert page.get_attribute(".radar-svg", "data-focus") == "old"
+    assert "Focused on" in page.inner_text(".focusbar") and "See these roles" in page.inner_text(".focusbar")
+    page.click('.focusbar button:has-text("Clear focus")')
+    assert page.get_attribute(".radar-svg", "data-focus") == ""
+
+
+def test_save_a_role_persists_across_reload_and_is_listed(site):
+    page, url, _ = site
+    page.goto(url + "#/jobs?label=may_not_be_hiring")
+    page.click(".jobrow")
+    page.click('.drawer button:has-text("Save role")')
+    assert "Saved" in page.inner_text('.drawer button[aria-pressed="true"]')
+    page.keyboard.press("Escape")
+    assert page.inner_text("#saved-count") == "1"
+    page.goto(url + "#/saved")
+    page.reload()
+    page.wait_for_selector(".jobrow")
+    assert page.locator(".jobrow").count() == 1 and "Talent community" in page.inner_text("#view")
+    page.click('.jobrow')
+    page.click('.drawer button[aria-pressed="true"]')                      # toggle off
+    page.keyboard.press("Escape")
+    page.wait_for_selector("text=Nothing saved yet")
+
+
+def test_compare_two_companies_side_by_side(browser, tmp_path):
+    with serving(exports(sample_state()), tmp_path) as url:          # two companies: acme and other
+        page = browser.new_page(viewport={"width": 1366, "height": 900})
+        page.goto(url + "#/compare?c=lever%3Aacme%2Clever%3Aother")
+        page.wait_for_selector("table.compare")
+        text = page.inner_text("table.compare")
+        assert "Acme" in text and "Other" in text and "Open roles in India" in text
+        assert page.locator("table.compare .radar-svg").count() == 2
+        page.close()
+
+
+def test_compare_with_one_company_asks_for_more(site):
+    page, url, _ = site
+    page.goto(url + "#/compare?c=lever%3Aacme")
+    assert "Pick at least two companies" in page.inner_text("#view")
+
+
+def test_company_page_has_an_age_map(site):
+    page, url, _ = site
+    page.goto(url + "#/companies/lever%3Aacme")
+    page.wait_for_selector(".explorer-detail .radar-svg")
+    assert page.locator(".explorer-detail .radar-svg .dot").count() == 10
+
+
+def test_reduced_motion_shows_everything_immediately(browser, tmp_path):
+    with serving(exports(bigger_state()), tmp_path) as url:
+        page = browser.new_page(reduced_motion="reduce", viewport={"width": 1366, "height": 900})
+        page.goto(url)
+        page.wait_for_selector(".stat .v")
+        assert page.inner_text(".stat .v") == "10"
+        assert page.evaluate("getComputedStyle(document.querySelector('.sr')).opacity") == "1"
+        assert page.evaluate("getComputedStyle(document.querySelector('.radar-svg .sweep')).animationName") == "none"
         page.close()

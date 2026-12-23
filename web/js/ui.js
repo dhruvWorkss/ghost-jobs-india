@@ -2,12 +2,16 @@
 import { h, icon } from "./dom.js";
 import { LABEL_TEXT, RISK_TEXT, age, agoText, n, place } from "./format.js";
 import { href } from "./router.js";
+import { countUp } from "./fx.js";
 
 export const chip = (label) => h("span", { class: `chip ${label}` }, LABEL_TEXT[label]);
 export const monogram = (c, big) => h("span", { class: `mono-badge${big ? " lg" : ""}`, "aria-hidden": "true" }, c.initials);
 
+/** `value` is a string, or {n, suffix, decimals} for a number that counts up when it scrolls into view. */
 export function stat(value, label, note) {
-  return h("div", { class: "card flat stat" }, h("div", { class: "v" }, value), h("div", { class: "k" }, label), note && h("div", { class: "n" }, note));
+  const v = h("div", { class: "v num" }, typeof value === "object" ? "" : value);
+  if (typeof value === "object") countUp(v, value.n, value);
+  return h("div", { class: "card flat stat sr" }, v, h("div", { class: "k" }, label), note && h("div", { class: "n" }, note));
 }
 
 export function empty(title, text, iconName = "search") {

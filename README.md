@@ -78,7 +78,7 @@ pip install playwright && playwright install chromium
 python -m pytest tests/e2e -q                              # browser tests (skipped if Playwright is missing)
 ```
 
-Pages: Overview, Companies (list and detail side by side, full-screen detail on a phone), Roles (filters kept in the URL), and How it works. Press Ctrl+K for the command palette. Every dynamic value is inserted as text, never as HTML. Charts need ECharts (Apache 2.0, see the header of `web/vendor/echarts.min.js`).
+Pages: Overview (a live radar with one dot per real role, linked to the charts through a single label focus), Companies (list and detail side by side, full-screen detail on a phone, an age map per company), Roles (filters kept in the URL), Compare (up to three companies, shareable by URL), Saved (kept in this browser only), and How it works. Press Ctrl+K for the command palette. Every dynamic value is inserted as text, never as HTML. Charts need ECharts (Apache 2.0, see the header of `web/vendor/echarts.min.js`).
 
 ## What this does not tell you
 

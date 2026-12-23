@@ -152,3 +152,47 @@ select.input { appearance: none; padding-right: 30px;
 .palette li button > span:nth-of-type(1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .palette li button > .faint { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmd-trigger { flex: 0 1 auto; }
+
+/* ---- radar ---- */
+.radar-head { display: flex; flex-wrap: wrap; gap: var(--s4); justify-content: space-between; align-items: flex-start; margin-bottom: var(--s3); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.legend-btn { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid transparent; transition: background var(--t-fast), border-color var(--t-fast); }
+.legend-btn:hover { background: var(--elevated); }
+.legend-btn.on { background: var(--elevated); border-color: var(--line); }
+.focusbar { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; padding: 10px var(--s3); border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line-soft); font-size: var(--fs-sm); min-height: 46px; }
+.focusbar .grow { flex: 1; }
+.radar-stage { display: grid; place-items: center; padding: var(--s3) 0; }
+.radar-stage.small { padding: 0; }
+.radar-wrap { position: relative; width: min(100%, 640px); aspect-ratio: 1; }
+.radar-wrap.compact { width: min(100%, 300px); }
+.radar-svg { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.radar-svg .ring { fill: none; stroke: var(--teal); stroke-opacity: .2; }
+.radar-svg .axis { stroke: var(--teal); stroke-opacity: .12; fill: none; }
+.radar-svg .ring-label { fill: var(--muted); font-size: 11px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.radar-svg .beam { stroke: var(--teal); stroke-opacity: .55; stroke-width: 1.5; }
+.radar-svg .sweep { transform-box: view-box; transform-origin: 300px 300px; animation: sweep 12s linear infinite; }
+.radar-svg .dot { cursor: pointer; opacity: .86; transition: opacity var(--t-med), r var(--t-fast); }
+.radar-svg .dot:hover { opacity: 1; r: 6; }
+.radar-svg .dot.hot { stroke-opacity: 0; stroke-width: 0; animation: ping 12s linear infinite; }
+.radar-svg[data-focus="new"] .dot:not([data-l="new"]),
+.radar-svg[data-focus="recent"] .dot:not([data-l="recent"]),
+.radar-svg[data-focus="old"] .dot:not([data-l="old"]),
+.radar-svg[data-focus="may_not_be_hiring"] .dot:not([data-l="may_not_be_hiring"]) { opacity: .07; pointer-events: none; animation: none; }
+.radar-tip { position: absolute; z-index: 3; max-width: 260px; padding: 8px 10px; border-radius: var(--r-md); background: var(--elevated); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: var(--fs-sm); pointer-events: none; }
+.radar-tip[hidden] { display: none; }
+@keyframes ping { 0%, 100% { stroke-opacity: 0; stroke-width: 0; } 1.5% { stroke-opacity: .9; stroke-width: 7; } 5% { stroke-opacity: 0; stroke-width: 11; } }
+@media (prefers-reduced-motion: reduce) { .radar-svg .sweep, .radar-svg .dot.hot { animation: none; } }
+
+/* ---- scroll reveal, stagger, page enter ---- */
+.sr { opacity: 0; transform: translateY(14px); transition: opacity var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); transition-delay: calc(var(--i, 0) * 55ms); }
+.sr.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .sr { opacity: 1; transform: none; transition: none; } }
+.stagger { animation: rise var(--t-slow) var(--ease) both; animation-delay: calc(var(--i, 0) * 38ms); }
+.page-enter { animation: rise var(--t-med) var(--ease) both; }
+
+/* ---- saved, compare, badge ---- */
+.badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--teal); color: #0d1a1f; font-size: var(--fs-xs); font-weight: 700; text-align: center; line-height: 20px; }
+.badge[hidden] { display: none; }
+.btn.on { border-color: rgba(114,182,168,.5); color: var(--teal); }
+.table.compare th:first-child { white-space: nowrap; width: 1%; }
+.table.compare td { min-width: 180px; vertical-align: top; }

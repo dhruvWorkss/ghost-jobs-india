@@ -4,6 +4,8 @@ import { data, jobsFor, unavailableFor } from "../store.js";
 import { go, href, setParams } from "../router.js";
 import { chip, empty, jobRow, labelSplit, monogram, stat } from "../ui.js";
 import { openJob } from "../drawer.js";
+import { radar } from "../radar.js";
+import { reveal, stagger } from "../fx.js";
 
 const SORTS = {
   open: ["Most open roles", (a, b) => b.open_jobs - a.open_jobs],
@@ -54,8 +56,12 @@ function detailFor(c) {
       stat(c.ranked ? pct(c.over_90_pct) : "n/a", "Listed 90+ days", c.ranked ? null : "Fewer than 5 roles, so no comparison"),
       stat(c.new_observed_last_7_days == null ? "n/a" : n(c.new_observed_last_7_days), "New in last 7 days", "Seen after tracking began"),
       stat(n(c.unavailable_last_30_days), "Stopped appearing, 30 days", "Not proof they were filled")),
-    h("section", { class: "section card" }, h("h3", null, "Labels for this company"), labelSplit(c.label_counts, c.open_jobs),
-      c.reposted_jobs ? h("p", { class: "sub", style: "margin-top:10px" }, `${c.reposted_jobs} role${c.reposted_jobs === 1 ? "" : "s"} reposted after an identical listing closed.`) : null),
+    h("div", { class: "grid two section" },
+      h("section", { class: "card sr" }, h("h3", null, "Labels for this company"), labelSplit(c.label_counts, c.open_jobs),
+        c.reposted_jobs ? h("p", { class: "sub", style: "margin-top:10px" }, `${c.reposted_jobs} role${c.reposted_jobs === 1 ? "" : "s"} reposted after an identical listing closed.`) : null),
+      jobs.length ? h("section", { class: "card sr" }, h("h3", null, "Age map"), h("p", { class: "sub" }, "One dot per role. Closer to the centre is newer."),
+        h("div", { class: "radar-stage small" }, radar(jobs, { compact: true, sweep: false, onOpen: (j) => openJob(j.id) }).el)) : null),
+    h("p", { style: "margin-top:12px" }, h("a", { class: "btn", href: href("/compare", { c: c.id }) }, icon("compare", 16), "Compare with other companies")),
     h("section", { class: "section" }, h("h2", null, `Open roles (${jobs.length})`),
       jobs.length ? h("div", { class: "card flat", style: "padding:0;overflow:hidden" }, jobs.slice(0, 80).map((j) => jobRow(j, { showCompany: false, onOpen: (x) => openJob(x.id) })))
         : empty("No open roles in India right now"),
@@ -64,5 +70,6 @@ function detailFor(c) {
       h("p", { class: "muted", style: "margin-bottom:8px" }, "Left this company's page in the last 30 days. We cannot tell whether the role was filled or removed."),
       h("div", { class: "card flat", style: "padding:0" }, gone.slice(0, 20).map((u) => h("div", { class: "list-row" },
         h("div", { class: "grow" }, h("div", { class: "t" }, u.title), h("div", { class: "s" }, `Stopped appearing ${dateText(u.unavailable_since)} after ${age(u.listed_days)}`)))))) : null);
+  queueMicrotask(() => { reveal(body); const l = body.querySelector(".jobrow")?.parentElement; if (l) stagger(l); });
   return body;
 }

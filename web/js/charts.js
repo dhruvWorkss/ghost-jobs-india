@@ -21,24 +21,24 @@ const base = () => ({
   grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
 });
 
-export function ageBars(buckets) {
+export function ageBars(buckets, color) {
   return () => ({
     ...base(),
     xAxis: { type: "category", data: buckets.map((b) => b.label.replace(" days", "").replace("days or more", "+")), axisLine: { lineStyle: { color: css("--line") } }, axisTick: { show: false }, axisLabel: { color: css("--muted"), interval: 0, fontSize: 11 } },
     yAxis: { type: "value", splitLine: { lineStyle: { color: css("--line-soft") } }, axisLabel: { color: css("--faint") } },
     tooltip: { ...base().tooltip, trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => `${v} jobs` },
-    series: [{ type: "bar", barWidth: "52%", data: buckets.map((b, i) => ({ value: b.count, itemStyle: { color: i >= 3 ? css("--peach") : css("--teal"), borderRadius: [6, 6, 0, 0] } })), cursor: "pointer" }],
+    series: [{ type: "bar", barWidth: "52%", data: buckets.map((b, i) => ({ value: b.count, itemStyle: { color: color || (i >= 3 ? css("--peach") : css("--teal")), borderRadius: [6, 6, 0, 0] } })), cursor: "pointer" }],
   });
 }
 
-export function labelDonut(counts, names) {
+export function labelDonut(counts, names, focus) {
   const colors = { new: css("--c-new"), recent: css("--c-recent"), old: css("--c-old"), may_not_be_hiring: css("--c-warn") };
   return () => ({
     ...base(),
     tooltip: { ...base().tooltip, trigger: "item", formatter: "{b}: {c} jobs ({d}%)" },
     series: [{ type: "pie", radius: ["58%", "82%"], avoidLabelOverlap: true, label: { show: false }, cursor: "pointer",
       itemStyle: { borderColor: css("--surface"), borderWidth: 3 },
-      data: Object.keys(names).map((k) => ({ name: names[k], key: k, value: counts[k], itemStyle: { color: colors[k] } })) }],
+      data: Object.keys(names).map((k) => ({ name: names[k], key: k, value: counts[k], itemStyle: { color: colors[k], opacity: focus && focus !== k ? 0.22 : 1 } })) }],
   });
 }
 

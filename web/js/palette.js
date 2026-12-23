@@ -7,7 +7,7 @@ import { openJob } from "./drawer.js";
 
 let host, input, listEl, items = [], active = 0;
 
-const PAGES = [["Overview", "/", "overview"], ["Companies", "/companies", "company"], ["All roles", "/jobs", "jobs"], ["How it works", "/method", "method"]];
+const PAGES = [["Overview", "/", "overview"], ["Companies", "/companies", "company"], ["All roles", "/jobs", "jobs"], ["Compare companies", "/compare", "compare"], ["Saved roles", "/saved", "bookmark"], ["How it works", "/method", "method"]];
 
 function build(q) {
   const s = q.trim().toLowerCase();

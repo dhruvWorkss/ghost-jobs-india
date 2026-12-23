@@ -8,11 +8,17 @@ import * as overview from "./views/overview.js";
 import * as companies from "./views/companies.js";
 import * as jobs from "./views/jobs.js";
 import * as method from "./views/method.js";
+import * as compare from "./views/compare.js";
+import * as savedView from "./views/saved.js";
+import * as saved from "./saved.js";
+import { reveal, stagger } from "./fx.js";
 
 const ROUTES = [
   { path: "/", title: "Overview", icon: "overview", view: overview },
   { path: "/companies", title: "Companies", icon: "company", view: companies },
   { path: "/jobs", title: "Roles", icon: "jobs", view: jobs },
+  { path: "/compare", title: "Compare", icon: "compare", view: compare },
+  { path: "/saved", title: "Saved", icon: "bookmark", view: savedView },
   { path: "/method", title: "How it works", icon: "method", view: method },
 ];
 
@@ -30,6 +36,10 @@ function route() {
     lastKey = key;
     disposeAll();
     entry.view.render(main(), rest, r.parts);
+    main().firstElementChild?.classList.add("page-enter");
+    reveal(main());
+    const first = main().querySelector(".card.flat");
+    if (first && first.firstElementChild?.classList.contains("list-row")) stagger(first);
     document.title = `${entry.title} · Ghost Jobs India`;
     document.querySelectorAll(".nav-links a").forEach((a) => a.dataset.path === entry.path ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     if (!job) window.scrollTo({ top: 0 });
@@ -51,7 +61,7 @@ function shell() {
   nav.replaceChildren(
     h("a", { class: "brand", href: "#/", "aria-label": "Ghost Jobs India home" },
       logoMark(), h("div", null, h("div", { class: "brand-name" }, "Ghost Jobs India"), h("div", { class: "brand-sub" }, "See beyond the listing"))),
-    h("nav", { class: "nav-links", "aria-label": "Main" }, ROUTES.map((r) => h("a", { href: "#" + r.path, "data-path": r.path }, icon(r.icon, 18), r.title))),
+    h("nav", { class: "nav-links", "aria-label": "Main" }, ROUTES.map((r) => h("a", { href: "#" + r.path, "data-path": r.path }, icon(r.icon, 18), r.title, r.path === "/saved" && h("span", { class: "badge", id: "saved-count", hidden: !saved.all().length }, saved.all().length)))),
     h("div", { class: "nav-foot" }, h("div", null, "Labels are hints, not proof."), h("div", null, "Public career pages only.")));
 
   $("#topbar").replaceChildren(
@@ -71,6 +81,7 @@ async function start() {
   }
   shell();
   palette.init();
+  saved.onChange((ids) => { const b = document.getElementById("saved-count"); if (b) { b.textContent = ids.length; b.hidden = !ids.length; } });
   onChange(route);
   route();
 }

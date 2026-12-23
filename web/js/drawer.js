@@ -4,6 +4,7 @@ import { BASIS_TEXT, EVENT_TEXT, STRENGTH_TEXT, RISK_TEXT, LABEL_TEXT, age, date
 import { chip } from "./ui.js";
 import { data, eventsFor } from "./store.js";
 import { parse, setParams } from "./router.js";
+import * as saved from "./saved.js";
 
 const root = () => document.getElementById("drawer");
 let lastFocus = null;
@@ -68,7 +69,18 @@ function panel(j) {
       h("li", null, h("b", null, "First seen by this tracker"), " ", h("span", { class: "muted" }, dateText(j.first_seen)))),
     h("p", { class: "faint", style: "margin-top:8px;font-size:12px" }, "History starts when we began tracking. Earlier changes are unknown."),
 
-    j.url && h("p", { style: "margin-top:20px" }, h("a", { class: "btn", href: j.url, target: "_blank", rel: "noopener noreferrer" }, "Open the original listing ", icon("external", 15))));
+    h("div", { style: "margin-top:20px;display:flex;gap:10px;flex-wrap:wrap" },
+      j.url && h("a", { class: "btn", href: j.url, target: "_blank", rel: "noopener noreferrer" }, "Open the original listing ", icon("external", 15)),
+      saveButton(j)),
+    h("p", { class: "faint", style: "margin-top:8px;font-size:12px" }, "Saved roles stay in this browser only."));
+}
+
+function saveButton(j) {
+  const btn = h("button", { class: "btn", type: "button", "aria-pressed": "false" });
+  const paint = () => { const on = saved.has(j.id); btn.setAttribute("aria-pressed", String(on)); btn.replaceChildren(icon("bookmark", 15), on ? "Saved" : "Save role"); btn.classList.toggle("on", on); };
+  btn.addEventListener("click", () => { saved.toggle(j.id); paint(); });
+  paint();
+  return btn;
 }
 
 const NAMES = { listing_age: "Listing age", evergreen_title: "Talent-pool wording", reposted: "Reposted", duplicate_listing: "Listed several times", reappeared: "Vanished and came back" };
