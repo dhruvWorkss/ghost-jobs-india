@@ -56,6 +56,8 @@ def build(state: dict, history: list, today: str) -> dict:
     early = [j for j in jobs if is_early_career(j["title"])]
     top = sorted(jobs, key=lambda j: (-j["score"], -j["age_days"]))[:150]
     closed = [r for r in state.values() if r["gone_on"] is not None]
+    # Recent, low-score jobs: the swipe game on the dashboard needs "looks alive" examples next to the ghosts.
+    fresh = sorted((j for j in jobs if j["score"] < 15 and j["age_days"] < 30), key=lambda j: (j["age_days"], j["title"]))[:40]
     return {
         "generated": today,
         "totals": {
@@ -71,6 +73,8 @@ def build(state: dict, history: list, today: str) -> dict:
         "league": league,
         "top_jobs": [{**{k: j[k] for k in ("company", "title", "locations", "score", "age_days", "reasons", "url")},
                       "name": display_name(j["company"]), "early": is_early_career(j["title"])} for j in top],
+        "fresh_jobs": [{**{k: j[k] for k in ("company", "title", "locations", "score", "age_days", "reasons", "url")},
+                        "name": display_name(j["company"]), "early": is_early_career(j["title"])} for j in fresh],
         # One entry per open job, [age in days, score, 1 if early-career]. The dashboard draws one dot for each.
         "dots": [[j["age_days"], j["score"], int(is_early_career(j["title"]))] for j in jobs],
         "history": history[-120:],

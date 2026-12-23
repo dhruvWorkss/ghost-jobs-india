@@ -26,3 +26,11 @@ def test_dots_are_one_per_open_job_and_names_are_readable():
     from ghostjobs.summary import display_name
     assert display_name("razorpaysoftwareprivatelimited") == "Razorpay" and display_name("openai") == "OpenAI"
     assert display_name("some-new_company") == "Some New Company"
+
+
+def test_fresh_jobs_are_recent_and_low_risk():
+    new = rec(1, title="Backend Engineer", published="2026-12-20T00:00:00Z")
+    old = rec(2, title="Old Role", published="2025-01-01T00:00:00Z")
+    out = build({new["key"]: new, old["key"]: old}, [], "2026-12-23")
+    assert [j["title"] for j in out["fresh_jobs"]] == ["Backend Engineer"]
+    assert len(out["dots"]) == 2
