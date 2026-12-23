@@ -30,7 +30,7 @@ jobs:
 
       - name: Run tests
         run: |
-          pip install pytest
+          pip install -r requirements-dev.txt
           pytest -q
 
       - name: Get the data branch (created on the first run)
@@ -58,6 +58,12 @@ jobs:
               commit -q -m "data: snapshot $(date -u +%F)"
             git -C data push origin data
           fi
+
+      # New versioned files (summary, companies, jobs, trends) with scan status. --require-fresh stops the
+      # job BEFORE the deploy if the latest scan failed or is older than 36 hours, so the live site keeps its
+      # previous version and its own timestamp instead of presenting old data as freshly collected.
+      - name: Export versioned data (refuses stale data)
+        run: python -m ghostjobs.export --data data --out site/data --require-fresh
 
       - name: Build the dashboard data
         run: python -m ghostjobs.summary --data data --out site/summary.json

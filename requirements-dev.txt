@@ -1,0 +1,3 @@
+# Only needed for tests and for validating the exports. The collector itself uses the standard library only.
+pytest
+jsonschema

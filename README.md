@@ -25,6 +25,35 @@ Job seekers spend hours on postings that may never lead to a hire. This project 
 
 Daily data lives on a separate `data` branch, so this branch stays clean.
 
+## Data contract (versioned exports)
+
+Besides the dashboard's `summary.json`, every run now writes four versioned files to `site/data/` for the next frontend. Each carries `schema_version` and `generated_at`, and is checked against a JSON Schema in `ghostjobs/export/schemas/` before anything is written.
+
+| File | Contents |
+|---|---|
+| `summary.json` | headline numbers, label and risk counts, age buckets, scan status and data freshness |
+| `companies.json` | one entry per company, with label counts and when it was last fetched successfully |
+| `jobs.json` | one entry per open job: age, label, risk assessment (score, level, reasons, timestamp), source status |
+| `trends.json` | a daily series built only from real scan history; marked `insufficient_history` until 7 days exist |
+
+**Three things are kept apart:** listing age, risk score, and the label a visitor reads (`ghostjobs/labels.py`).
+
+| Label | Rule |
+|---|---|
+| New | listed under 30 days ago |
+| Recent | 30 to 89 days |
+| Old | 90 days or more |
+| May not be hiring | 90 days or more **and** at least one other warning signal (evergreen title, reposted, listed several times, vanished and came back) |
+
+A young listing is never "may not be hiring", whatever its score. An old listing does not prove a company has stopped hiring.
+
+**Scan log.** Each run appends one record to `scans.jsonl`: `success` (every company fetched), `partial` (some failed) or `failed` (none fetched; no job state changes). The export refuses to publish (`--require-fresh`, exit code 1, nothing written) if the latest scan failed or is older than 36 hours, so the deploy stops and the live site keeps its previous version with its own date. The first scan ever recorded is reported as `baseline_jobs`, not as newly published jobs.
+
+```bash
+pip install -r requirements-dev.txt
+python -m ghostjobs.export --data data --out site/data --require-fresh
+```
+
 ## What this does not tell you
 
 - **It is a risk score, not proof.** Nobody outside a company can know if a role is real. A job that disappears may have been filled.
@@ -36,7 +65,7 @@ Daily data lives on a separate `data` branch, so this branch stays clean.
 
 ```bash
 python -m venv .venv && .venv/Scripts/pip install pytest      # Windows
-.venv/Scripts/python -m pytest -q                              # 23 tests
+.venv/Scripts/python -m pytest -q                              # unit tests
 .venv/Scripts/python -m ghostjobs.collect --data data --limit 5
 .venv/Scripts/python -m ghostjobs.summary --data data --out site/summary.json
 # then open site/index.html through any static server, for example: python -m http.server -d site
