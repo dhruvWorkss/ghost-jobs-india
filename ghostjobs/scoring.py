@@ -45,7 +45,7 @@ def score_all(state: dict, today: str) -> list[dict]:
     for rec in state.values():
         if rec["gone_on"] is not None:
             continue
-        points, reasons = 0, []
+        points, reasons, signal_keys = 0, [], []   # signal_keys: the additional (non-age) signals, used by labels.py
         age = age_days(rec, today)
         for limit, pts in AGE_POINTS:
             if age >= limit:
@@ -55,18 +55,22 @@ def score_all(state: dict, today: str) -> list[dict]:
         if EVERGREEN.search(rec["title"]):
             points += 30
             reasons.append("evergreen title")
+            signal_keys.append("evergreen_title")
         siblings = [r for r in groups[_group_key(rec)] if r["key"] != rec["key"]]
         mine = rec.get("published_at") or rec["first_seen"]
         if any(r["gone_on"] is not None and (r.get("published_at") or r["first_seen"]) < mine for r in siblings):
             points += 20
             reasons.append("reposted after an earlier identical posting closed")
+            signal_keys.append("reposted")
         elif any(r["gone_on"] is None for r in siblings):
             points += 10
             reasons.append(f"same role listed {len(siblings) + 1} times")
+            signal_keys.append("duplicate_listing")
         if rec.get("reappeared", 0) > 0:
             points += 10
             reasons.append("vanished and came back")
+            signal_keys.append("reappeared")
         points = min(points, 100)
-        out.append({**rec, "score": points, "age_days": age, "reasons": reasons,
+        out.append({**rec, "score": points, "age_days": age, "reasons": reasons, "signal_keys": signal_keys,
                     "risk": "high" if points >= 50 else "medium" if points >= 25 else "low"})
     return out
