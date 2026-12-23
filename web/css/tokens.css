@@ -19,6 +19,10 @@
   --teal: #72b6a8;
   --peach: #d9a17e;
   --rose: #c77e83;
+  --violet: #a79bd1;
+  --gold: #d6b56e;
+  --sky: #7fa6c9;
+  --slate: #8fa4b4;
 
   /* meaning. Labels use hue AND a shape/word so colour is never the only cue. */
   --c-new: var(--teal);
@@ -48,6 +52,10 @@
   --t-med: 220ms;
   --t-slow: 420ms;
 
+  /* each page tints the interface with one accent; --accent-rgb lets us make soft glows from it */
+  --accent: var(--teal);
+  --accent-rgb: 114, 182, 168;
+
   --nav-w: 232px;
   --max: 1280px;
 }
@@ -55,3 +63,20 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --t-fast: 0ms; --t-med: 0ms; --t-slow: 0ms; }
 }
+
+/* page accents (set from the router) */
+body[data-page="overview"]  { --accent: var(--teal);   --accent-rgb: 114, 182, 168; }
+body[data-page="companies"] { --accent: var(--violet); --accent-rgb: 167, 155, 209; }
+body[data-page="jobs"]      { --accent: var(--sky);    --accent-rgb: 127, 166, 201; }
+body[data-page="compare"]   { --accent: var(--peach);  --accent-rgb: 217, 161, 126; }
+body[data-page="saved"]     { --accent: var(--gold);   --accent-rgb: 214, 181, 110; }
+body[data-page="method"]    { --accent: var(--slate);  --accent-rgb: 143, 164, 180; }
+
+/* colour helpers for stat cards, monograms and nav icons */
+.a-teal   { --a: var(--teal);   --a-rgb: 114, 182, 168; }
+.a-violet { --a: var(--violet); --a-rgb: 167, 155, 209; }
+.a-sky    { --a: var(--sky);    --a-rgb: 127, 166, 201; }
+.a-peach  { --a: var(--peach);  --a-rgb: 217, 161, 126; }
+.a-gold   { --a: var(--gold);   --a-rgb: 214, 181, 110; }
+.a-rose   { --a: var(--rose);   --a-rgb: 199, 126, 131; }
+.a-slate  { --a: var(--slate);  --a-rgb: 143, 164, 180; }

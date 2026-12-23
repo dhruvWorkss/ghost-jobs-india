@@ -69,12 +69,12 @@ export function render(root) {
         h("a", { class: "btn ghost", href: href("/method") }, "How it works"))),
 
     h("div", { class: "grid stats six section" },
-      stat({ n: t.open_jobs }, "Open roles in India", "Listed on company pages today"),
-      stat({ n: t.median_age_days, suffix: " days" }, "Median listing age", "Half are older than this"),
-      stat({ n: t.over_90_pct, decimals: 1, suffix: "%" }, "Listed 90+ days", "Age alone is not proof"),
-      stat({ n: t.early_career_open }, "Early-career roles", `${pct(t.early_career_over_90_pct)} listed 90+ days`),
-      stat({ n: t.with_warning_signals }, "Show a warning signal", "Any strength, any age"),
-      stat({ n: t.unavailable_last_30_days }, "Stopped appearing, 30 days", "Not proof they were filled")),
+      stat({ n: t.open_jobs }, "Open roles in India", "Listed on company pages today", "teal", "jobs"),
+      stat({ n: t.median_age_days, suffix: " days" }, "Median listing age", "Half are older than this", "sky", "clock"),
+      stat({ n: t.over_90_pct, decimals: 1, suffix: "%" }, "Listed 90+ days", "Age alone is not proof", "peach", "alert"),
+      stat({ n: t.early_career_open }, "Early-career roles", `${pct(t.early_career_over_90_pct)} listed 90+ days`, "violet", "company"),
+      stat({ n: t.with_warning_signals }, "Show a warning signal", "Any strength, any age", "rose", "info"),
+      stat({ n: t.unavailable_last_30_days }, "Stopped appearing, 30 days", "Not proof they were filled", "gold", "x")),
 
     h("section", { class: "section card sr" },
       h("div", { class: "radar-head" }, h("div", null, h("h2", { style: "font-size:var(--fs-lg)" }, "Every open role on one radar"),
