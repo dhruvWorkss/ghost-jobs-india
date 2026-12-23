@@ -22,7 +22,7 @@ export function render(root) {
 
     h("section", { class: "section" }, h("h2", null, "Three separate ideas"),
       h("div", { class: "defs card" },
-        h("div", { class: "def" }, h("b", null, "Listing age"), h("span", { class: "muted" }, "How long ago the company says the listing went live. It is a fact from the page.")),
+        h("div", { class: "def" }, h("b", null, "Listing age"), h("span", { class: "muted" }, "How long ago the company's job board says the listing went live (its published or created date: Greenhouse first_published, Lever createdAt, Ashby publishedAt). It is a fact from the page, but not necessarily the true start: companies can re-date or re-create a listing, Lever's date is when the listing was created, and the role may have been advertised elsewhere earlier. \"First seen by us\" is a different, newer date that only begins when our tracking began.")),
         h("div", { class: "def" }, h("b", null, "Risk score"), h("span", { class: "muted" }, "Points added up from the warning signals below. It shows how many things stand out, not the chance a job is fake or closed. The weights are untested hypotheses.")),
         h("div", { class: "def" }, h("b", null, "Label"), h("span", { class: "muted" }, "The short conclusion you see on a role, based on age and on which signals qualify.")))),
 

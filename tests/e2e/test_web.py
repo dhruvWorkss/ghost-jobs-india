@@ -462,7 +462,7 @@ def test_company_picker_focuses_the_radar_and_the_whole_page(multi):
     page, _, _ = multi
     page.select_option(".company-pick select", "lever:other")
     assert page.locator(".radar-svg .dot.co-dim").count() == 13
-    assert "other" in page.inner_text(".focusbar").lower() and "6 of 19 roles" in page.inner_text(".focusbar")
+    assert "other" in page.inner_text(".focusbar").lower() and "6 of 19 open roles" in page.inner_text(".focusbar")
     page.click('.focusbar button:has-text("Clear all")')
     assert page.locator(".radar-svg .dot.co-dim").count() == 0 and page.input_value(".company-pick select") == ""
 
@@ -614,11 +614,11 @@ def test_selection_is_visible_as_chips_a_rim_label_and_a_count_with_denominator(
     page, _, _ = multi
     page.select_option(".company-pick select", "lever:other")
     bar = page.inner_text(".focusbar")
-    assert "Other" in bar and "6 of 19 roles" in bar
+    assert "Other" in bar and "6 of 19 open roles" in bar
     assert "Other · 6" in page.evaluate("document.querySelector('.radar-svg .sel-label').textContent")
     page.click('.legend-btn:has-text("Old")')
     assert page.locator(".focusbar .filter-chip").count() == 2
-    page.click('.focusbar button[aria-label^="Remove the Other"]')
+    page.click('.focusbar button[aria-label="Remove filter: Other"]')
     assert page.locator(".focusbar .filter-chip").count() == 1 and page.input_value(".company-pick select") == ""
     assert page.evaluate("document.querySelector('.radar-svg .sel-label').textContent") == ""
 
@@ -655,3 +655,226 @@ def test_no_page_or_state_ever_prints_null_undefined_or_object_text(multi):
                  lambda: page.click("#tab-table"), lambda: page.click('.focusbar button:has-text("Clear all")'), lambda: page.click("#tab-radar")):
         step()
         clean()
+
+
+# ------------------------------------------------------------------ shared lens (phase 3)
+
+def chips(page):
+    return page.evaluate("[...document.querySelectorAll('.lensbar .filter-chip')].map(e => e.innerText.replace('×','').trim())")
+
+
+def count_text(page):
+    return page.inner_text(".lensbar .count")
+
+
+def test_a_shared_link_restores_the_exact_view(multi):
+    page, url, _ = multi
+    page.goto(url + "#/?label=old&company=lever%3Aother&view=table")
+    page.wait_for_selector(".role-table")
+    assert chips(page) == ["Old", "Other"] and "6 of 19 open roles" in count_text(page)
+    assert page.locator(".role-table tbody tr").count() == 6
+    assert page.input_value(".company-pick select") == "lever:other"
+    assert page.get_attribute("#tab-table", "aria-selected") == "true"
+    assert page.locator('.legend-btn.on:has-text("Old")').count() == 1
+
+
+def test_changing_the_lens_updates_the_link_without_rebuilding_the_page(multi):
+    page, _, _ = multi
+    page.evaluate("document.querySelector('.radar-svg').dataset.mark = 'same'; window.scrollTo(0, 400)")
+    page.evaluate("document.querySelector('.legend-btn:nth-child(3)').click()")       # a script click leaves the scroll position alone
+    assert "label=old" in page.url
+    assert page.evaluate("document.querySelector('.radar-svg').dataset.mark") == "same"       # the radar was not rebuilt
+    assert page.evaluate("window.scrollY") >= 300                                              # and the page did not jump to the top
+    page.select_option(".company-pick select", "lever:acme")
+    assert "label=old" in page.url and "company=lever%3Aacme" in page.url
+
+
+def test_opening_a_role_after_changing_the_lens_does_not_reset_the_page(multi):
+    page, _, _ = multi
+    page.evaluate("document.querySelector('.legend-btn:nth-child(3)').click()")                 # Old
+    page.evaluate("document.querySelector('.radar-svg').dataset.mark = 'same'")
+    page.locator(".radar-svg .dot:not(.lens-dim)[data-l='old']").first.dispatch_event("click")
+    page.wait_for_selector(".drawer")
+    assert "job=" in page.url and "label=old" in page.url
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".drawer", state="detached")
+    assert page.evaluate("document.querySelector('.radar-svg').dataset.mark") == "same"          # nothing was rebuilt behind the drawer
+    assert chips(page) == ["Old"]                                                                # and the lens survived
+
+
+def test_browser_back_after_the_lens_changed_leaves_the_page_working(multi):
+    page, url, errors = multi
+    page.click('.legend-btn:has-text("Old")')
+    page.goto(url + "#/jobs")
+    page.go_back()
+    page.wait_for_selector(".lensbar")
+    assert chips(page) == ["Old"] and page.locator(".radar-svg .dot").count() == 19
+
+
+def test_every_figure_describes_the_roles_in_the_lens_and_says_so(multi):
+    page, _, _ = multi
+    assert page.inner_text(".key-figures .stat:nth-child(1) .k") == "Open roles in India"
+    page.select_option(".company-pick select", "lever:other")
+    assert page.inner_text(".key-figures .stat:nth-child(1) .v") == "6"
+    assert "Open roles in this view" in page.inner_text(".key-figures .stat:nth-child(1)") and "of 19 in total" in page.inner_text(".key-figures .stat:nth-child(1)")
+    assert page.inner_text(".key-figures .stat:nth-child(3) .v") == "100.0%"                   # all six "other" roles are 90+ days
+    page.click('.focusbar button[aria-label="Remove filter: Other"]')
+    assert page.inner_text(".key-figures .stat:nth-child(1) .v") == "19"
+
+
+def test_a_figure_can_set_the_filter_and_shows_it_is_pressed(multi):
+    page, _, _ = multi
+    btn = page.locator(".key-figures .stat-btn")
+    assert btn.get_attribute("aria-pressed") == "false"
+    btn.click()
+    assert "age=90%2B" in page.url or "age=90+" in page.url
+    assert chips(page) == ["Listed 90 days or more"] and page.locator(".key-figures .stat-btn").get_attribute("aria-pressed") == "true"
+    assert "10 of 19 open roles" in count_text(page)                                            # 4 old acme roles + 6 other roles are 90+ days
+    page.locator(".key-figures .stat-btn").click()
+    assert chips(page) == [] and "age=" not in page.url
+
+
+def test_early_career_and_warning_figures_are_filter_buttons(multi):
+    page, _, _ = multi
+    page.locator(".minor-figures .stat-btn").nth(0).click()
+    assert chips(page) == ["Early career"]
+    page.locator(".minor-figures .stat-btn").nth(1).click()
+    assert chips(page) == ["Early career", "Has a warning signal"]
+    assert page.locator(".minor-figures .stat-btn[aria-pressed='true']").count() == 2
+
+
+def test_clicking_an_age_bar_sets_the_lens_and_clicking_it_again_clears_it(multi):
+    page, _, _ = multi
+    page.evaluate("document.querySelector('#c-age').scrollIntoView({block:'center'})")
+    bar = "#c-age svg path[fill='#63d6c0']"                      # the teal bar: under 30 days, the one bucket with roles in all fixtures
+    page.wait_for_selector(bar)
+    page.wait_for_timeout(1200)
+    box = page.locator(bar).first.bounding_box()
+    at = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.click(*at)
+    page.wait_for_function("location.hash.includes('age=')")
+    assert "age=0-29" in page.url and chips(page) == ["Listed under 30 days"]
+    assert "5 of 19 open roles" in count_text(page)
+    page.mouse.click(*at)                                         # the hovered bar changes shade, so click by position
+    page.wait_for_function("!location.hash.includes('age=')")
+    assert chips(page) == []
+
+
+def test_clicking_a_label_slice_sets_the_lens(multi):
+    page, _, _ = multi
+    page.evaluate("document.querySelector('#c-label').scrollIntoView({block:'center'})")
+    sl = "#c-label svg path[fill='#6e9fff']"                      # the blue slice: Recent
+    page.wait_for_selector(sl)
+    page.wait_for_timeout(1200)
+    pt = page.evaluate("""(sel) => { const p = document.querySelector(sel), host = document.querySelector('#c-label').getBoundingClientRect();
+        const q = p.getPointAtLength(p.getTotalLength() * 0.27), m = p.getScreenCTM();
+        const x = m.a * q.x + m.c * q.y + m.e, y = m.b * q.x + m.d * q.y + m.f, cx = host.x + host.width / 2, cy = host.y + host.height / 2;
+        const d = Math.hypot(cx - x, cy - y); return [x + (cx - x) / d * 8, y + (cy - y) / d * 8]; }""", sl)
+    page.mouse.click(pt[0], pt[1])
+    page.wait_for_function("location.hash.includes('label=')")
+    assert "label=recent" in page.url and chips(page) == ["Recent"]
+
+
+def test_roles_page_shows_the_same_chips_and_the_same_count_as_the_overview(multi):
+    page, url, _ = multi
+    page.click('.legend-btn:has-text("Old")')
+    page.select_option(".company-pick select", "lever:other")
+    overview_count = count_text(page)
+    page.click('.lensbar a:has-text("See these roles")')
+    page.wait_for_selector(".jobrow")
+    assert chips(page) == ["Old", "Other"] and count_text(page) == overview_count
+    assert page.locator(".jobrow").count() == 6
+
+
+def test_removing_a_chip_on_roles_updates_the_list_and_the_link(multi):
+    page, url, _ = multi
+    page.goto(url + "#/jobs?label=old&company=lever%3Aother")
+    page.wait_for_selector(".jobrow")
+    page.click('.lensbar button[aria-label="Remove filter: Other"]')
+    page.wait_for_function("document.querySelectorAll('.jobrow').length === 10")                # every Old role, once the company filter is gone
+    assert "company=" not in page.url and chips(page) == ["Old"]
+
+
+def test_zero_results_offers_to_remove_each_filter_instead_of_a_dead_end(multi):
+    page, url, _ = multi
+    page.goto(url + "#/jobs?label=may_not_be_hiring&age=0-29")
+    page.wait_for_selector(".recovery")
+    assert "No roles match all of these filters" in page.inner_text(".recovery")
+    page.click('.recovery button:has-text("Remove: Listed under 30 days")')
+    assert "age=" not in page.url
+
+
+def test_overview_with_no_matches_also_offers_recovery(multi):
+    page, url, _ = multi
+    page.goto(url + "#/?label=may_not_be_hiring&view=table")
+    page.wait_for_selector(".recovery")
+    page.click('.recovery button:has-text("Clear all")')
+    page.wait_for_selector(".role-table tbody tr")
+    assert page.locator(".role-table tbody tr").count() == 19 and "label=" not in page.url
+
+
+def test_hero_keeps_age_and_hiring_likelihood_as_two_separate_buttons(multi):
+    page, _, _ = multi
+    texts = page.evaluate("[...document.querySelectorAll('.hero .actions .btn')].map(e => e.innerText)")
+    assert any(t.startswith("Listed 180+ days") for t in texts) and any(t.startswith("May not be hiring") for t in texts)
+    mnh = page.locator('.hero .actions .btn:has-text("May not be hiring")')
+    assert mnh.is_disabled() and "(0)" in mnh.inner_text()                                      # none qualify in this fixture, and it says why
+    assert "not the same thing" in page.inner_text(".hero-note")
+    assert page.get_attribute(".hero .actions .btn:has-text('Listed 180+')", "href").endswith("age=180%2B") or "age=180+" in page.get_attribute(".hero .actions .btn:has-text('Listed 180+')", "href")
+
+
+def test_hero_links_to_may_not_be_hiring_when_some_roles_qualify(site):
+    page, _, _ = site
+    btn = page.locator('.hero .actions a:has-text("May not be hiring")')
+    assert btn.count() == 1 and "label=may_not_be_hiring" in btn.get_attribute("href")
+    assert page.locator(".hero .actions a:has-text('Listed 180+')").count() == 1
+    assert page.locator(".hero-note").count() == 0
+
+
+def test_age_is_described_as_the_job_boards_date_not_our_observation(multi):
+    page, url, _ = multi
+    text = page.inner_text("body")
+    assert "Median time listed" in text and "Median listing age" not in text
+    assert "date each company's job board gives" in text and "The real posting date may be earlier" in text
+    page.goto(url + "#/method")
+    page.wait_for_selector("h1")
+    body = page.inner_text("body")
+    assert "created date" in body and "First seen by us" in body and "re-date" in body
+
+
+def test_the_90_days_option_exists_on_roles_and_filters(multi):
+    page, url, _ = multi
+    page.goto(url + "#/jobs")
+    page.wait_for_selector(".jobrow")
+    page.select_option('select[aria-label="Any listing age"]', "90+")
+    page.wait_for_function("location.hash.includes('age=90')")
+    assert page.inner_text(".lensbar .count").startswith("10 of 19")
+
+
+def test_the_lens_filters_the_radar_by_age_risk_and_search_not_just_label_and_company(multi):
+    page, url, _ = multi
+    page.goto(url + "#/?q=acme%20role%203")
+    page.wait_for_selector(".radar-svg .dot", state="attached")
+    assert page.locator(".radar-svg .dot.lens-dim").count() == 18
+    assert chips(page) == ["Search: “acme role 3”"] and "1 of 19 open roles" in count_text(page)
+
+
+def test_a_mistyped_or_stale_link_shows_everything_and_cleans_the_address(multi):
+    page, url, _ = multi
+    page.goto(url + "#/?company=greenhouse%3Anope&label=bogus&age=7-9&risk=wild&early=yes")
+    page.wait_for_selector(".radar-svg .dot", state="attached")
+    assert chips(page) == [] and "19 open roles" in count_text(page)
+    assert page.locator(".radar-svg .dot.co-dim").count() == 0
+    assert "nope" not in page.url and "bogus" not in page.url
+    page.goto(url + "#/jobs?label=bogus&company=nope&sort=newest")
+    page.wait_for_selector(".jobrow")
+    assert page.locator(".jobrow").count() == 19 and "sort=newest" in page.url and "bogus" not in page.url
+
+
+def test_a_company_plus_age_lens_leaves_only_matching_dots_bright(multi):
+    page, url, _ = multi
+    page.goto(url + "#/?company=lever%3Aacme&age=90%2B")
+    page.wait_for_selector(".radar-svg .dot", state="attached")
+    bright = page.evaluate("[...document.querySelectorAll('.radar-svg .dot')].filter(d => +getComputedStyle(d).opacity > 0.5).length")
+    assert bright == 4                                                            # acme's four roles listed 90+ days, nothing else
+    assert "4 of 19 open roles" in count_text(page)

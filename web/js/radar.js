@@ -170,8 +170,8 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
   const wrap = h("div", { class: `radar-wrap${compact ? " compact" : ""}` }, svg, tip, pin);
 
   const coarse = matchMedia("(pointer: coarse)");
-  let focusLabel = null, focusCompany = null, hoverDot = null;
-  const alive = (i) => (!focusLabel || jobs[i].label === focusLabel) && (focusCompany == null || sectorOf.get(jobs[i].company_id)?.i === focusCompany);
+  let focusLabel = null, focusCompany = null, hoverDot = null, extra = null;
+  const alive = (i) => (!focusLabel || jobs[i].label === focusLabel) && (focusCompany == null || sectorOf.get(jobs[i].company_id)?.i === focusCompany) && (!extra || extra(jobs[i]));
 
   // ---- pointer maths: screen -> viewBox units ----
   const toSvg = (e) => { const b = svg.getBoundingClientRect(); const k = 600 / b.width; return { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k, k, box: b }; };
@@ -278,6 +278,8 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
 
   return {
     el: wrap, layout, sectorOf,
+    /** Dim every role the page-wide filters (age, risk, search...) exclude, on top of label and company focus. */
+    setFilter(fn) { extra = fn || null; dots.forEach((d, i) => d.classList.toggle("lens-dim", !!extra && !extra(jobs[i]))); },
     setFocus(label) { focusLabel = label || null; svg.dataset.focus = focusLabel || ""; },
     setCompany(id) {
       const si = id == null ? null : sectorOf.get(id)?.i ?? null;

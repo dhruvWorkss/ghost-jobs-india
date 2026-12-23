@@ -1,14 +1,15 @@
 import { h, icon } from "../dom.js";
 import { LABEL_TEXT, RISK_TEXT, n } from "../format.js";
-import { BUCKETS, data, queryJobs } from "../store.js";
+import { AGE_FILTERS, data, queryJobs } from "../store.js";
 import { parse, setParams } from "../router.js";
-import { empty, jobRow } from "../ui.js";
+import { jobRow } from "../ui.js";
+import { fromParams, hadInvalid, lensBar, recovery, toParams } from "../lens.js";
 import { openJob } from "../drawer.js";
 
 const PAGE = 60;
 
 export function render(root, params) {
-  const f = { ...params };
+  const f = { ...(params.sort ? { sort: params.sort } : {}), ...fromParams(params) };       // only known filter values survive
   let shown = PAGE;
 
   const sel = (key, options, placeholder) => h("select", { class: "input", "aria-label": placeholder, onchange: (e) => { shown = PAGE; setParams({ [key]: e.target.value }); } },
@@ -21,6 +22,7 @@ export function render(root, params) {
 
   const list = h("div", { class: "card flat", style: "padding:0;overflow:hidden" });
   const count = h("div", { class: "count", "aria-live": "polite" });
+  const bar = h("div", { class: "lens-slot" });
 
   const companyOptions = data.companies.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => [c.id, c.name]);
   const page = h("div", { class: "page" },
@@ -28,22 +30,23 @@ export function render(root, params) {
     h("div", { class: "toolbar" },
       h("div", { class: "search" }, icon("search", 16), search),
       sel("label", Object.entries(LABEL_TEXT), "Any label"),
-      sel("age", BUCKETS.map((b) => [b.key, b.label]), "Any age"),
+      sel("age", AGE_FILTERS.map((b) => [b.key, b.label]), "Any listing age"),
       sel("risk", Object.entries(RISK_TEXT), "Any risk score"),
       sel("company", companyOptions, "Any company"),
       sel("sort", [["oldest", "Oldest first"], ["newest", "Newest first"], ["risk", "Highest risk score"], ["company", "Company A to Z"]], "Sort: oldest first"),
-      check("early", "Early career"), check("signals", "Has a warning signal"),
-      Object.keys(f).some((k) => k !== "job") && h("button", { class: "btn ghost", type: "button", onclick: () => { const p = {}; for (const k of Object.keys(f)) if (k !== "job") p[k] = ""; setParams(p); } }, "Clear filters")),
-    count, list);
+      check("early", "Early career"), check("signals", "Has a warning signal")),
+    bar, list);
   root.replaceChildren(page);
+  if (hadInvalid(params, f)) setParams({ ...toParams(f) }, { quiet: true });
 
   const rows = queryJobs(f);
   function paint() {
-    count.textContent = `${n(rows.length)} of ${n(data.jobs.length)} roles`;
+    bar.replaceChildren(lensBar(f, { matched: rows.length, total: data.jobs.length, hint: "Showing every open role. Use the filters above, or click a figure or chart on the Overview.",
+      onChange: (patch) => { shown = PAGE; setParams(patch); } }));
     list.replaceChildren(...(rows.length
       ? [...rows.slice(0, shown).map((j) => jobRow(j, { onOpen: (x) => openJob(x.id) })),
          rows.length > shown && h("button", { class: "list-row", type: "button", style: "justify-content:center;color:var(--teal)", onclick: () => { shown += PAGE; paint(); } }, `Show ${Math.min(PAGE, rows.length - shown)} more`)].filter(Boolean)
-      : [empty("No roles match these filters", "Try removing a filter or searching for something broader.")]));
+      : [recovery(f, (patch) => { shown = PAGE; setParams(patch); })]));
   }
   paint();
 }

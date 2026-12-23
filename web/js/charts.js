@@ -31,13 +31,13 @@ const base = () => ({
 // Age buckets follow the label boundaries: under 30 days is New, 30 to 89 is Recent, 90 and over is Old.
 const ageColor = (i) => [css("--c-new"), css("--c-recent"), alpha(css("--c-recent"), 0.62), css("--c-old"), alpha(css("--c-old"), 0.62)][i];
 
-export function ageBars(buckets, color) {
+export function ageBars(buckets, color, selected = null) {
   return () => ({
     ...base(),
     xAxis: { type: "category", data: buckets.map((b) => b.label.replace(" days", "").replace("days or more", "+")), axisLine: { lineStyle: { color: css("--line") } }, axisTick: { show: false }, axisLabel: { color: css("--muted"), interval: 0, fontSize: 11 } },
     yAxis: { type: "value", splitLine: { lineStyle: { color: css("--line-soft") } }, axisLabel: { color: css("--faint") } },
     tooltip: { ...base().tooltip, trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => `${v} jobs` },
-    series: [{ type: "bar", barWidth: "52%", data: buckets.map((b, i) => ({ value: b.count, itemStyle: { color: color || ageColor(i), borderRadius: [6, 6, 0, 0] } })), cursor: "pointer" }],
+    series: [{ type: "bar", barWidth: "52%", data: buckets.map((b, i) => ({ value: b.count, itemStyle: { color: color || ageColor(i), borderRadius: [6, 6, 0, 0], opacity: selected && !selected.includes(b.key) ? 0.25 : 1 } })), cursor: "pointer" }],
   });
 }
 

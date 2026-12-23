@@ -1,6 +1,6 @@
 import { h, icon, $ } from "./dom.js";
 import { load, data } from "./store.js";
-import { parse, onChange } from "./router.js";
+import { parse, onChange, onQuiet } from "./router.js";
 import { disposeAll } from "./charts.js";
 import * as drawer from "./drawer.js";
 import * as palette from "./palette.js";
@@ -24,6 +24,7 @@ const ROUTES = [
 
 const main = () => $("#view");
 let lastKey = "";
+const keyOf = (r) => { const { job, ...rest } = r.params; return r.path + "?" + JSON.stringify(rest); };
 
 function route() {
   const r = parse();
@@ -83,6 +84,7 @@ async function start() {
   palette.init();
   saved.onChange((ids) => { const b = document.getElementById("saved-count"); if (b) { b.textContent = ids.length; b.hidden = !ids.length; } });
   onChange(route);
+  onQuiet((r) => { lastKey = keyOf(r); });        // a page that updated its own address bar has already repainted
   route();
 }
 start();

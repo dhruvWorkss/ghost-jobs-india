@@ -8,12 +8,18 @@ export const chip = (label) => h("span", { class: `chip ${label}` }, LABEL_TEXT[
 export const monogram = (c, big) => h("span", { class: `mono-badge${big ? " lg" : ""}`, "aria-hidden": "true" }, c.initials);
 
 /** `value` is a string, or {n, suffix, decimals} for a number that counts up when it scrolls into view. */
-export function stat(value, label, note, iconName) {
+export function stat(value, label, note, iconName, { onclick, pressed, animate = true } = {}) {
   const v = h("div", { class: "v num" }, typeof value === "object" ? "" : value);
-  if (typeof value === "object") countUp(v, value.n, value);
-  return h("div", { class: "card flat stat sr" },
-    iconName && h("span", { class: "stat-icon" }, icon(iconName, 16)),
-    v, h("div", { class: "k" }, label), note && h("div", { class: "n" }, note));
+  if (typeof value === "object") {
+    if (value.n == null) v.textContent = "n/a";
+    else if (animate) countUp(v, value.n, value);
+    else v.textContent = new Intl.NumberFormat("en-IN", { minimumFractionDigits: value.decimals || 0, maximumFractionDigits: value.decimals || 0 }).format(value.n) + (value.suffix || "");
+  }
+  const kids = [iconName && h("span", { class: "stat-icon" }, icon(iconName, 16)), v, h("div", { class: "k" }, label), note && h("div", { class: "n" }, note)];
+  // a figure that can set a filter is a real button, so it is reachable and announced as pressed or not
+  return onclick
+    ? h("button", { type: "button", class: `card flat stat stat-btn${animate ? " sr" : ""}`, "aria-pressed": String(!!pressed), onclick }, ...kids)
+    : h("div", { class: `card flat stat${animate ? " sr" : ""}` }, ...kids);
 }
 
 export function empty(title, text, iconName = "search") {

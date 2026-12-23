@@ -22,11 +22,18 @@ export function go(path, params, { replace = false } = {}) {
 }
 
 /** Update only the query string of the current route without adding history entries. */
-export function setParams(patch, { replace = true } = {}) {
+export function setParams(patch, { replace = true, quiet = false } = {}) {
   const { path, params } = parse();
   const next = { ...params, ...patch };
+  if (quiet) {                       // update the address bar only: the page repaints itself, nothing is rebuilt
+    history.replaceState(null, "", href(path, next));
+    quietListeners.forEach((fn) => fn(parse()));
+    return;
+  }
   go(path, next, { replace });
 }
+const quietListeners = new Set();
+export const onQuiet = (fn) => { quietListeners.add(fn); return () => quietListeners.delete(fn); };
 
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = () => listeners.forEach((fn) => fn(parse()));

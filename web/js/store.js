@@ -42,18 +42,25 @@ export const BUCKETS = [
   { key: "180+", label: "180 days or more", test: (a) => a >= 180 },
 ];
 
+/** The five chart buckets plus "90 days or more" (the two oldest buckets together), which a figure can set. */
+export const AGE_FILTERS = [...BUCKETS, { key: "90+", label: "90 days or more", test: (a) => a >= 90 }];
+
+/** Does one job pass the lens? `omit` lists keys to ignore, so a chart can show what the other keys would leave. */
+export function matchesLens(j, f = {}, omit = []) {
+  const on = (k) => f[k] && !omit.includes(k);
+  if (on("company") && j.company_id !== f.company) return false;
+  if (on("label") && j.label !== f.label) return false;
+  if (on("risk") && j.assessment.risk_level !== f.risk) return false;
+  if (on("early") && !j.early_career) return false;
+  if (on("signals") && !j.assessment.signal_keys.length) return false;
+  if (on("age")) { const b = AGE_FILTERS.find((x) => x.key === f.age); if (b && !b.test(j.age_days)) return false; }
+  if (on("q")) { const q = f.q.trim().toLowerCase(); if (q && !`${j.title} ${j.company} ${j.locations.join(" ")} ${j.department}`.toLowerCase().includes(q)) return false; }
+  return true;
+}
+
 /** Filter + sort jobs. `f` comes straight from the URL, so every field is optional. */
 export function queryJobs(f = {}) {
-  const q = (f.q || "").trim().toLowerCase();
-  const bucket = BUCKETS.find((b) => b.key === f.age);
-  let rows = data.jobs.filter((j) =>
-    (!f.company || j.company_id === f.company) &&
-    (!f.label || j.label === f.label) &&
-    (!f.risk || j.assessment.risk_level === f.risk) &&
-    (!f.early || j.early_career) &&
-    (!f.signals || j.assessment.signal_keys.length > 0) &&
-    (!bucket || bucket.test(j.age_days)) &&
-    (!q || `${j.title} ${j.company} ${j.locations.join(" ")} ${j.department}`.toLowerCase().includes(q)));
+  let rows = data.jobs.filter((j) => matchesLens(j, f));
   const by = {
     oldest: (a, b) => b.age_days - a.age_days,
     newest: (a, b) => a.age_days - b.age_days,

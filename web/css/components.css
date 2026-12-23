@@ -244,7 +244,8 @@ select.input { appearance: none; padding-right: 30px;
 .radar-svg .dot[data-l="recent"] { fill: var(--c-recent); }
 .radar-svg .dot[data-l="old"] { fill: var(--c-old); }
 .radar-svg .dot[data-l="may_not_be_hiring"] { fill: var(--c-warn); }
-.radar-svg[data-company]:not([data-company=""]) .dot:not(.co-dim) { opacity: 1; transform: scale(1.8); }
+.radar-svg[data-company]:not([data-company=""]) .dot:not(.co-dim):not(.lens-dim) { opacity: 1; transform: scale(1.8); }
+.radar-svg .dot.lens-dim { opacity: .07; pointer-events: none; }
 .radar-svg .dot.hl { opacity: 1; transform: scale(2.1); stroke: var(--text); stroke-width: 1; }
 .radar-svg[data-focus="new"] .dot:not([data-l="new"]),
 .radar-svg[data-focus="recent"] .dot:not([data-l="recent"]),
@@ -267,6 +268,18 @@ select.input { appearance: none; padding-right: 30px;
 .minor-figures .stat .v { font-size: 1.35rem; }
 .grid.stats.three { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 700px) { .grid.stats.three { grid-template-columns: 1fr; } .company-pick .input { min-width: 0; width: 100%; } .company-pick { width: 100%; } }
+
+/* shared lens */
+.lens-slot { display: block; }
+.lensbar { margin-bottom: var(--s2); }
+.stat-btn { text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%; transition: border-color var(--t-fast), background var(--t-fast); }
+.stat-btn:hover { border-color: var(--line-strong); background: var(--elevated); }
+.stat-btn[aria-pressed="true"] { border-color: var(--teal); background: rgba(var(--teal-rgb), .08); }
+.stat-btn[aria-pressed="true"] .k::after { content: " · filtering"; color: var(--teal); }
+.hero-note { font-size: var(--fs-sm) !important; color: var(--faint) !important; margin-top: var(--s3) !important; max-width: 62ch; }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.row-wrap { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: center; margin-top: var(--s3); }
+.empty.recovery p { margin-top: 6px; }
 
 /* Reduced motion. Kept LAST so it always wins over the animations declared above. */
 @media (prefers-reduced-motion: reduce) {
