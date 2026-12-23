@@ -3,407 +3,344 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>Ghost Jobs India: which companies leave jobs open for months?</title>
-<meta name="description" content="Every dot is one open India job. See how long they have really been open, and which look like ghosts. Public job-board data, refreshed daily.">
+<title>The Ghost Times: India's job boards, read for you</title>
+<meta name="description" content="A tabloid-style tracker of India's open tech jobs. Which postings have been open for months, which look like ghosts, plus memes. Public job-board data, refreshed daily.">
 <style>
-:root{--bg:#090b10;--panel:#11151d;--line:#232a38;--fg:#eef1f7;--mut:#8b95a8;--fresh:#35d0a0;--young:#9bd35a;--mid:#f0c24b;--old:#f08a3c;--ancient:#ef4b4b;--ghost:#ff5c9a;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--paper:#f3edde;--paper2:#ebe3cf;--ink:#15120e;--mut:#6a6257;--red:#d3281e;--yel:#ffd93b;--blue:#1d3fa8;--line:#c9c0aa;
+ --c0:#12a37a;--c1:#7aa31a;--c2:#e0a100;--c3:#e2641b;--c4:#c9201a;--ghost:#6a2cff;
+ --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--imp:Impact,"Arial Black",system-ui,sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--font);overflow-x:hidden}
-a{color:var(--ghost)}
-#bar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--fresh),var(--mid),var(--ancient),var(--ghost));z-index:50}
-/* ---------- story: sticky canvas whose dots rearrange as you scroll ---------- */
-.story{position:relative;height:520vh}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--serif);overflow-x:hidden;
+ background-image:radial-gradient(rgba(21,18,14,.055) 1px,transparent 1.2px);background-size:7px 7px}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#bar{position:fixed;left:0;top:0;height:5px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--red);z-index:60}
+/* ---------- ticker ---------- */
+.ticker{background:var(--red);color:#fff;overflow:hidden;white-space:nowrap;font:800 .82rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:9px 0;border-bottom:3px solid var(--ink)}
+.ticker .lbl{position:absolute;z-index:2;background:var(--ink);color:var(--yel);padding:9px 14px;margin-top:-9px}
+.ticker .run{display:inline-block;padding-left:130px;animation:run 60s linear infinite}
+.ticker .run span{margin:0 26px}.ticker .run span:before{content:"●";color:var(--yel);margin-right:26px}
+@keyframes run{to{transform:translateX(-50%)}}
+/* ---------- masthead ---------- */
+.mast{text-align:center;padding:18px 16px 6px;max-width:1180px;margin:0 auto}
+.mast .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:700 .72rem var(--sans);letter-spacing:.14em;text-transform:uppercase;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0}
+.mast h1{font:900 clamp(2.6rem,10.5vw,8rem)/.95 var(--serif);letter-spacing:-.03em;margin:10px 0 4px;text-transform:uppercase}
+.mast h1 em{font-style:normal;color:var(--red)}
+.mast .tag{font-style:italic;margin:0 0 8px;color:var(--mut)}
+/* ---------- story ---------- */
+.story{position:relative;height:500vh}
 .stage{position:sticky;top:0;height:100vh;overflow:hidden}
 #field{position:absolute;inset:0;width:100%;height:100%;display:block}
-.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 50%,transparent 30%,var(--bg) 100%),linear-gradient(90deg,var(--bg) 0,transparent 45%)}
-.panel{position:absolute;left:max(24px,6vw);top:50%;width:min(480px,86vw);opacity:0;pointer-events:none;will-change:transform,opacity}
+.panel{position:absolute;left:max(18px,5vw);top:50%;width:min(470px,88vw);opacity:0;pointer-events:none;will-change:transform,opacity;
+ background:#fbf7ec;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:20px 22px 18px}
 .panel.on{pointer-events:auto}
-.kicker{font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
-.big{font-size:clamp(3.4rem,10vw,7.5rem);line-height:.92;font-weight:800;letter-spacing:-.04em;margin:0}
-.big small{font-size:.32em;font-weight:600;letter-spacing:0;color:var(--mut);display:block;margin-top:10px}
-.panel h2{font-size:clamp(1.6rem,3.6vw,2.5rem);line-height:1.08;margin:6px 0 12px;letter-spacing:-.02em}
-.panel p{color:#c3cad8;margin:0 0 10px;max-width:42ch}
-.num{font-size:clamp(3rem,8vw,5.5rem);font-weight:800;letter-spacing:-.04em;line-height:1;margin:0 0 6px;background:linear-gradient(120deg,var(--mid),var(--ancient));-webkit-background-clip:text;background-clip:text;color:transparent}
-.panel.g .num{background:linear-gradient(120deg,var(--ghost),#b388ff);-webkit-background-clip:text;background-clip:text}
-.title span{display:inline-block;opacity:0;transform:translateY(60%) rotate(6deg);animation:up .8s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*45ms + 150ms)}
-@keyframes up{to{opacity:1;transform:none}}
-.cue{position:absolute;left:max(24px,6vw);bottom:28px;color:var(--mut);font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;display:flex;gap:10px;align-items:center}
-.cue i{display:block;width:1px;height:34px;background:linear-gradient(var(--fg),transparent);animation:drip 1.8s ease-in-out infinite}
-@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-.legend{position:absolute;right:max(18px,3vw);bottom:22px;display:flex;gap:14px;flex-wrap:wrap;font-size:.74rem;color:var(--mut);justify-content:flex-end;max-width:70vw}
+.kicker{font:800 .72rem var(--sans);letter-spacing:.2em;text-transform:uppercase;background:var(--red);color:#fff;display:inline-block;padding:3px 9px;margin:0 0 10px}
+.fig{font:700 .72rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 4px}
+.panel h2{font:900 clamp(1.5rem,3.4vw,2.3rem)/1.04 var(--serif);margin:2px 0 10px;letter-spacing:-.01em}
+.panel p{margin:0 0 8px;font-size:1rem}.panel .small{font:.8rem var(--sans);color:var(--mut)}
+.num{font:400 clamp(3.6rem,9vw,6rem)/.95 var(--imp);color:var(--red);margin:0 0 2px;letter-spacing:.01em}
+.panel.g .num{color:var(--ghost)}
+.hl{background:linear-gradient(transparent 58%,var(--yel) 58%)}
+.cue{position:absolute;left:max(18px,5vw);bottom:20px;font:700 .75rem var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+.legend{position:absolute;right:max(14px,2.5vw);bottom:14px;display:flex;gap:12px;flex-wrap:wrap;font:600 .72rem var(--sans);color:var(--mut);justify-content:flex-end;max-width:72vw;background:#fbf7ecdd;padding:5px 10px;border:1px solid var(--line)}
 .legend b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.mm.sticker{position:absolute;margin:0;right:max(16px,4vw);top:9vh;width:min(290px,34vw);rotate:5deg;will-change:opacity,transform}
 /* ---------- sections ---------- */
-section.s{position:relative;padding:14vh max(20px,6vw);overflow:hidden}
-.inner{position:relative;max-width:1080px;margin:0 auto;z-index:1}
-.ghostword{position:absolute;left:-2vw;top:4vh;font-size:clamp(7rem,26vw,22rem);font-weight:900;letter-spacing:-.06em;line-height:.8;color:transparent;-webkit-text-stroke:1.5px #1d2433;white-space:nowrap;pointer-events:none;will-change:transform;user-select:none}
-h2.sec{font-size:clamp(2rem,5vw,3.6rem);letter-spacing:-.03em;line-height:1;margin:0 0 10px}
-.lede{color:var(--mut);max-width:60ch;margin:0 0 28px}
-.reveal{opacity:0;transform:translateY(36px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
-.reveal.in{opacity:1;transform:none}
-.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 18px}
-.chip,.tools input[type=search]{background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:99px;padding:8px 15px;font:inherit;font-size:.88rem}
-.tools input[type=search]{min-width:230px;border-radius:12px}
-.chip{cursor:pointer;transition:.2s}.chip:hover{border-color:var(--mut)}.chip.act{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-:focus-visible{outline:2px solid var(--ghost);outline-offset:2px}
-/* league bars */
-.row{display:grid;grid-template-columns:150px 1fr 190px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid #151a24}
-.row .nm{font-weight:650}.row .track{height:14px;background:#151a24;border-radius:99px;overflow:hidden}
-.row .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--mid),var(--ancient),var(--ghost));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
-.row .meta{font-size:.8rem;color:var(--mut);text-align:right;white-space:nowrap}.row .meta b{color:var(--fg)}
-.row:hover{background:#0e121a}
-/* marquee */
-.marq{overflow:hidden;padding:7vh 0;background:linear-gradient(var(--bg),#0c0f16,var(--bg))}
-.mrow{display:flex;gap:14px;width:max-content;margin:12px 0;will-change:transform}
-.mc{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-width:280px;max-width:380px}
-.mc b{display:block;font-size:.8rem;color:var(--mut);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.mc span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}.mc em{font-style:normal;color:var(--ghost);font-weight:700}
-/* hall of ghosts */
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;perspective:900px}
-.jc{position:relative;background:linear-gradient(160deg,#141926,#0d1118);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;gap:16px;transition:transform .25s ease,border-color .25s;transform-style:preserve-3d;text-decoration:none;color:inherit}
-.jc:hover{border-color:var(--ghost)}
-.ring{flex:none;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),#1b2130 0);position:relative}
-.ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#0f131c}
-.ring span{position:relative;font-weight:800;font-size:1.02rem;line-height:1;text-align:center}.ring small{display:block;font-size:.55rem;color:var(--mut);font-weight:600;letter-spacing:.08em;margin-top:2px}
-.jc h3{font-size:1rem;line-height:1.25;margin:0 0 4px;padding-right:74px}.jc .co{color:var(--mut);font-size:.84rem}.jc .why{font-size:.78rem;color:#9aa4b8;margin-top:6px}
-.score{position:absolute;right:14px;top:12px;font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:99px;color:#0b0d12;background:var(--c)}
+section.s{position:relative;padding:11vh max(18px,5vw) 7vh}
+.inner{max-width:1120px;margin:0 auto}
+.sechead{border-top:5px solid var(--ink);border-bottom:2px solid var(--ink);padding:8px 0 10px;margin:0 0 26px;position:relative}
+.sechead .pg{font:800 .72rem var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.sechead h2{font:900 clamp(2rem,6vw,4rem)/1 var(--serif);margin:2px 0 4px;letter-spacing:-.02em;text-transform:uppercase}
+.sechead p{margin:0;color:var(--mut);font-style:italic;max-width:62ch}
+.reveal{opacity:0;transform:translateY(26px) rotate(-.4deg);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}.reveal.in{opacity:1;transform:none}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 18px;font-family:var(--sans)}
+.chip,.tools input[type=search]{background:#fbf7ec;border:2px solid var(--ink);color:var(--ink);padding:7px 14px;font:700 .85rem var(--sans);cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:.12s}
+.tools input[type=search]{min-width:230px;cursor:text;font-weight:500}
+.chip:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}.chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.chip.act{background:var(--ink);color:var(--yel)}
+/* ---------- memes ---------- */
+.wall{columns:2 420px;column-gap:34px}
+.mm{position:relative;container-type:inline-size;background:#fff;border:3px solid var(--ink);box-shadow:7px 7px 0 var(--ink);margin:0 0 34px;break-inside:avoid;rotate:var(--r,0deg);transition:rotate .25s,transform .25s}
+.mm:hover{rotate:0deg;transform:scale(1.015)}
+.mm .box{position:relative}.mm img{display:block;width:100%;height:auto}
+.cap{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.04;font-family:var(--imp);text-transform:uppercase;overflow:hidden;word-break:break-word}
+.cap.board{color:#111}.cap.chip2{background:#fff;color:#111;border:.35cqw solid #111;padding:.4cqw}
+.cap.imp{color:#fff;text-shadow:-.35cqw -.35cqw 0 #000,.35cqw -.35cqw 0 #000,-.35cqw .35cqw 0 #000,.35cqw .35cqw 0 #000,0 .5cqw 0 #000}
+.mm figcaption{font:600 .72rem var(--sans);padding:6px 10px;border-top:3px solid var(--ink);background:var(--yel);letter-spacing:.04em}
+.fine{font:.78rem var(--sans);color:var(--mut);margin-top:8px}
+/* ---------- classifieds ---------- */
+.ads{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.ad{position:relative;display:block;text-decoration:none;color:inherit;background:#fbf7ec;border:2px dashed var(--ink);padding:16px 16px 14px;transition:rotate .2s,transform .2s;rotate:var(--r,0deg)}
+.ad:hover{rotate:0deg;transform:translateY(-4px);background:#fff;border-style:solid}
+.ad .w{font:800 .68rem var(--sans);letter-spacing:.22em;color:var(--red)}
+.ad h3{font:900 1.12rem/1.2 var(--serif);margin:3px 0 4px;padding-right:80px}
+.ad .co{font:.85rem var(--sans);color:var(--mut)}.ad .why{font:.78rem var(--sans);margin-top:8px;border-top:1px dotted var(--ink);padding-top:6px}
+.stamp{position:absolute;right:10px;top:12px;rotate:9deg;border:3px solid var(--c);color:var(--c);font:400 .95rem/1 var(--imp);padding:5px 7px;text-align:center;letter-spacing:.03em;text-transform:uppercase;opacity:.92;max-width:84px}
+.stamp small{display:block;font:700 .55rem var(--sans);letter-spacing:.12em}
+/* ---------- market watch ---------- */
+.row{display:grid;grid-template-columns:150px 1fr 230px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-family:var(--sans)}
+.row .nm{font-weight:800}.row .track{height:18px;background:var(--paper2);border:2px solid var(--ink)}
+.row .fill{height:100%;width:0;background:repeating-linear-gradient(135deg,var(--red) 0 8px,#e8584d 8px 16px);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.row .meta{font-size:.78rem;color:var(--mut);text-align:right;white-space:nowrap}.row .meta b{color:var(--ink)}
 .more{display:block;margin:22px auto 0}
-/* vanishing act */
-.van{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:26px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}.stat b{display:block;font-size:2.6rem;letter-spacing:-.03em}.stat span{color:var(--mut);font-size:.88rem}
-svg.trend{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px}
-.honest{border-left:3px solid var(--mid);background:var(--panel);padding:14px 18px;border-radius:0 12px 12px 0;color:#c3cad8;max-width:70ch}
-footer{padding:6vh max(20px,6vw) 10vh;color:var(--mut);font-size:.85rem;text-align:center}
-.hi{font-size:1.35rem;font-weight:700;color:#fff!important;margin:18px 0 6px!important}
-.bust{font-weight:700;color:var(--ghost)!important}
-.imp{font:900 1.4rem/1.08 Impact,"Arial Black",system-ui,sans-serif;text-transform:uppercase;color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000;letter-spacing:.01em}
-.memes{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin-top:8px}
-.meme{border-radius:20px;padding:22px;border:1px solid var(--line);background:#11151d;min-height:270px;display:flex;flex-direction:column;justify-content:center;gap:10px;transition:transform .3s}
-.meme:hover{transform:rotate(-1.2deg) scale(1.02)}
-.meme .tiny{font-size:.78rem;color:var(--mut)}.meme .emo{font-size:3.4rem;line-height:1}
-.meme.nb{background:linear-gradient(160deg,#25122e,#0d1118)}.meme.fine{background:linear-gradient(160deg,#3a1708,#0d1118)}.meme.quiet{background:linear-gradient(160deg,#0f2a2a,#0d1118);text-align:center}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vs>div{border-radius:12px;padding:12px;font-size:.9rem}.vs .a{background:#173a2a}.vs .b{background:#3d1620}
-.vs b{display:block;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin-bottom:4px}
-.drake .rw{display:grid;grid-template-columns:84px 1fr;border-radius:12px;overflow:hidden;min-height:92px;margin-bottom:8px}
-.drake .ic{display:grid;place-items:center;font-size:2.5rem}.drake .no .ic{background:#b4232c}.drake .yes .ic{background:#1e8f5a}
-.drake .tx{background:#f3f3ee;color:#111;padding:12px;font-weight:700;display:flex;align-items:center;font-size:.92rem}
-.simday{font:900 3.4rem/1 Impact,"Arial Black",system-ui,sans-serif;color:#fff}.simcap{min-height:3em;color:#c3cad8}
-.deck{position:relative;max-width:390px;height:310px;margin:0 auto 18px;touch-action:pan-y}
-.sc{position:absolute;inset:0;border-radius:24px;background:linear-gradient(160deg,#1a2133,#0d1118);border:1px solid var(--line);padding:26px;display:flex;flex-direction:column;justify-content:center;cursor:grab;user-select:none;touch-action:pan-y}
-.sc h3{font-size:1.4rem;line-height:1.2;margin:0 0 8px}.sc .co{color:var(--mut)}
-.sc .stamp{position:absolute;top:18px;font:900 1.2rem Impact,"Arial Black",sans-serif;padding:2px 10px;border:3px solid;border-radius:8px;opacity:0;pointer-events:none}
-.sc .stamp.l{left:18px;color:#8b95a8;transform:rotate(-12deg)}.sc .stamp.r{right:18px;color:var(--fresh);transform:rotate(12deg)}
-.sw-actions{display:flex;gap:12px;justify-content:center;margin-bottom:14px}.sw-actions .chip{font-size:1rem;padding:11px 22px}
-.swmsg{text-align:center;min-height:3.2em;font-weight:700;max-width:46ch;margin:0 auto 10px}.swmsg.bad{color:var(--ancient)}.swmsg.good{color:var(--fresh)}.swmsg.meh{color:var(--mid)}
-.swscore{text-align:center;color:var(--mut);font-size:.88rem}
+/* ---------- swipe ---------- */
+.deck{position:relative;max-width:400px;height:310px;margin:0 auto 18px;touch-action:pan-y}
+.sc{position:absolute;inset:0;background:#fffdf4;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:24px;display:flex;flex-direction:column;justify-content:center;cursor:grab;user-select:none;touch-action:pan-y}
+.sc h3{font:900 1.4rem/1.15 var(--serif);margin:4px 0 8px}.sc .co{color:var(--mut);font-family:var(--sans)}.sc .tiny{font:700 .7rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+.sc .st{position:absolute;top:16px;font:400 1.2rem var(--imp);padding:2px 10px;border:3px solid;opacity:0;pointer-events:none}
+.sc .st.l{left:16px;color:var(--mut);rotate:-12deg}.sc .st.r{right:16px;color:var(--c0);rotate:12deg}
+.sw-actions{display:flex;gap:14px;justify-content:center;margin:0 0 16px}.sw-actions .chip{font-size:1rem;padding:10px 22px}
+.swmsg{text-align:center;min-height:3.4em;font:800 1rem var(--sans);max-width:48ch;margin:0 auto 8px}.swmsg.bad{color:var(--c4)}.swmsg.good{color:var(--c0)}.swmsg.meh{color:#9a6a00}
+.swscore{text-align:center;color:var(--mut);font:.85rem var(--sans)}
+/* ---------- obituaries ---------- */
+.rip{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-bottom:26px}
+.tomb{background:#fbf7ec;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px 18px}.tomb b{display:block;font:400 3.2rem/1 var(--imp);color:var(--red)}.tomb span{font:.88rem var(--sans);color:var(--mut)}
+svg.trend{width:100%;height:auto;background:#fbf7ec;border:3px solid var(--ink)}
+.honest{background:var(--yel);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px 20px;max-width:75ch;font:.95rem/1.5 var(--sans)}
+footer{padding:5vh max(18px,5vw) 9vh;color:var(--mut);font:.82rem var(--sans);text-align:center;border-top:5px solid var(--ink);margin-top:5vh}
 @media(max-width:820px){
-  .row{grid-template-columns:110px 1fr}.row .meta{grid-column:1/-1;text-align:left}
-  .panel{top:auto;bottom:11vh;transform:none}.vignette{background:linear-gradient(0deg,var(--bg) 0,transparent 55%)}.legend{display:none}
+ .row{grid-template-columns:110px 1fr}.row .meta{grid-column:1/-1;text-align:left}
+ .panel{top:auto;bottom:9vh;transform:none;box-shadow:5px 5px 0 var(--ink)}.legend{display:none}.sticker{display:none}
 }
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}.title span{animation:none;opacity:1;transform:none}.cue i{animation:none}.reveal{opacity:1;transform:none;transition:none}.row .fill{transition:none}
-}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ticker .run{animation:none}.reveal{opacity:1;transform:none;transition:none}.row .fill{transition:none}}
 </style>
 </head>
 <body>
 <div id="bar"></div>
+<div class="ticker" aria-label="Headlines"><span class="lbl">BREAKING</span><div class="run" id="run"></div></div>
+<header class="mast">
+  <div class="meta"><span>Vol. I · Issue <span id="issue">1</span></span><span id="dateline"></span><span>Price: ₹0 · Ghost-free* (*not guaranteed)</span></div>
+  <h1>The <em>Ghost</em> Times</h1>
+  <p class="tag">India's only newspaper that reads the job boards so you don't have to</p>
+</header>
 
 <div class="story" id="story">
   <div class="stage">
     <canvas id="field" aria-hidden="true"></canvas>
-    <div class="vignette"></div>
+    <figure class="mm sticker" id="sticker" style="--r:0deg" aria-hidden="true"></figure>
 
     <div class="panel" data-i="0">
-      <p class="kicker">torch uthao · India · live data</p>
-      <h1 class="big title" id="title" aria-label="Ghost Jobs"></h1>
-      <p class="hi">Bhai, ye job zinda hai ya bhoot? 👻</p>
-      <p><span id="heroLine"></span> Every dot is one job. Move your torch around: some of them are ghosts.</p>
-      <p class="bust" id="bust" aria-live="polite"></p>
+      <span class="kicker">Exclusive · India</span>
+      <div class="num" id="n0">0</div>
+      <h2 id="lead">days open. And it still says <span class="hl">"immediate joiner."</span></h2>
+      <p id="leadp"></p>
+      <p class="small">Every dot behind this box is one open job. Keep scrolling.</p>
     </div>
     <div class="panel" data-i="1">
-      <p class="kicker">Chapter 1 · Age</p>
+      <p class="fig">Figure 1 · Age of every open job</p>
       <div class="num" id="n1">0</div>
-      <h2 id="h1t">of open jobs are over 60 days old</h2>
+      <h2>of open jobs are over 60 days old</h2>
       <p id="p1"></p>
     </div>
     <div class="panel" data-i="2">
-      <p class="kicker">Chapter 2 · Starting out</p>
+      <p class="fig">Figure 2 · Entry-level roles</p>
       <div class="num" id="n2">0</div>
-      <h2 id="h2t">of entry-level roles are over 90 days old</h2>
+      <h2>of entry-level roles are over 90 days old</h2>
       <p id="p2"></p>
     </div>
     <div class="panel g" data-i="3">
-      <p class="kicker">Chapter 3 · Ghosts</p>
+      <p class="fig">Figure 3 · The ghost line</p>
       <div class="num" id="n3">0</div>
-      <h2>jobs look like ghosts</h2>
-      <p>The further right, the older. The higher up, the more warning signs: very old, reposted, evergreen titles. The pink ones score 50 or more.</p>
-      <p style="font-size:.85rem;color:var(--mut)">A risk score, not proof. A job may simply be slow to fill.</p>
+      <h2>jobs look like <span class="hl">ghosts</span></h2>
+      <p>Right means older. Higher means more warning signs: very old, reposted, evergreen titles. The purple dots score 50 or more.</p>
+      <p class="small">A risk score, not proof. A job may simply be slow to fill.</p>
     </div>
-    <div class="cue" id="cue"><i></i>Scroll</div>
+    <div class="cue" id="cue">▼ Scroll for the full story</div>
     <div class="legend" id="legend"></div>
   </div>
 </div>
 
-<section class="s" id="memes">
-  <div class="ghostword" data-speed="0.1" aria-hidden="true">LOL</div>
+<section class="s" id="viral">
   <div class="inner">
-    <h2 class="sec reveal">The meme wall</h2>
-    <p class="lede reveal">Made fresh from today's numbers. The jokes are about the data, not about any one company.</p>
-    <div class="memes" id="memewall"></div>
+    <div class="sechead reveal"><span class="pg">Page 3 · The Viral Desk</span><h2>Job hunt, but make it a meme</h2><p>Real, widely used meme templates with captions written from today's numbers. The jokes are about the data, not any one company.</p></div>
+    <div class="wall" id="wall"></div>
+    <p class="fine">Meme template images belong to their respective owners and come from imgflip's public template list. They are used here as commentary and parody.</p>
   </div>
 </section>
 
 <section class="s" id="swipe">
-  <div class="ghostword" data-speed="-0.1" aria-hidden="true">SWIPE</div>
   <div class="inner">
-    <h2 class="sec reveal">Swipe or get ghosted</h2>
-    <p class="lede reveal">Real open jobs, details hidden. Apply or skip with a swipe, the arrow keys or the buttons. Then see which ones were ghosts.</p>
+    <div class="sechead reveal"><span class="pg">Page 5 · Lonely Hearts</span><h2>Swipe or get ghosted</h2><p>Real open jobs with the details hidden. Swipe, press the arrow keys or tap a button, then find out which ones were ghosts.</p></div>
     <div class="deck" id="deck"></div>
     <div class="sw-actions"><button class="chip" id="swNo">⬅ Skip</button><button class="chip" id="swYes">Apply ➡</button></div>
-    <div class="swmsg" id="swmsg" aria-live="polite"></div>
-    <div class="swscore" id="swscore"></div>
+    <div class="swmsg" id="swmsg" aria-live="polite"></div><div class="swscore" id="swscore"></div>
   </div>
 </section>
 
-<section class="s" id="league">
-  <div class="ghostword" data-speed="-0.12" aria-hidden="true">STALE</div>
+<section class="s" id="ads">
   <div class="inner">
-    <h2 class="sec reveal">Where the old jobs live</h2>
-    <p class="lede reveal">Companies with at least 5 open India jobs, ranked by how ghost-like their postings look on average.</p>
-    <div class="tools reveal" id="sortTools"></div>
+    <div class="sechead reveal"><span class="pg">Page 7 · Classifieds</span><h2>Wanted: someone, anyone</h2><p>The highest-risk open jobs, set as classified ads. The red stamp is how many days the ad has been running.</p></div>
+    <div class="tools"><input type="search" id="q" placeholder="Search role or company" aria-label="Search role or company"><button class="chip" id="early" aria-pressed="false">Entry-level only</button></div>
+    <div class="ads" id="adlist"></div>
+    <p class="fine" id="empty" hidden>No ads match.</p>
+    <button class="chip more" id="moreAds">Show more</button>
+  </div>
+</section>
+
+<section class="s" id="market">
+  <div class="inner">
+    <div class="sechead reveal"><span class="pg">Page 9 · Market Watch</span><h2>Which companies have the oldest ads</h2><p>Companies with at least 5 open India jobs, ranked by the average ghost-risk of their postings.</p></div>
+    <div class="tools" id="sortTools"></div>
     <div id="rows"></div>
     <button class="chip more" id="moreRows"></button>
   </div>
 </section>
 
-<div class="marq" aria-label="Some of the oldest open roles">
-  <div class="mrow" id="m1"></div><div class="mrow" id="m2"></div>
-</div>
-
-<section class="s" id="hall">
-  <div class="ghostword" data-speed="0.1" aria-hidden="true">OPEN</div>
-  <div class="inner">
-    <h2 class="sec reveal">Hall of ghosts</h2>
-    <p class="lede reveal">The highest-risk open jobs. The ring fills as the job approaches a year open.</p>
-    <div class="tools reveal"><input type="search" id="q" placeholder="Search role or company" aria-label="Search role or company"><button class="chip" id="early" aria-pressed="false">Entry-level only</button></div>
-    <div class="cards" id="cards"></div>
-    <p class="lede" id="empty" hidden>No jobs match.</p>
-    <button class="chip more" id="moreCards">Show more</button>
-  </div>
-</section>
-
 <section class="s" id="gone">
-  <div class="ghostword" data-speed="-0.1" aria-hidden="true">GONE</div>
   <div class="inner">
-    <h2 class="sec reveal">The vanishing act</h2>
-    <p class="lede reveal">We snapshot every board daily. A job that disappears may have been filled, or quietly pulled. The history builds up one day at a time.</p>
-    <div class="van reveal" id="van"></div>
+    <div class="sechead reveal"><span class="pg">Page 11 · Obituaries</span><h2>Jobs that left us</h2><p>Boards are snapshotted daily. A job that vanishes may have been filled, or quietly pulled. The history grows one day at a time.</p></div>
+    <div class="rip reveal" id="rip"></div>
     <div class="reveal" id="trend"></div>
   </div>
 </section>
 
-<section class="s" style="padding-top:2vh">
-  <div class="inner"><p class="honest reveal"><b>A risk score, not proof.</b> Nobody outside a company can know whether a role is real. The score adds up public signals: age (30/60/90/180 days), an evergreen-looking title, the same role listed more than once, and a role that disappears and returns. High is 50 or more, medium 25 to 49. Early-career means the title suggests 0 to 2 years of experience. Data comes from public Greenhouse, Lever and Ashby job boards, collected once a day.</p></div>
-</section>
+<section class="s" style="padding-top:2vh"><div class="inner"><p class="honest reveal"><b>Corrections &amp; disclaimers.</b> A risk score, not proof. Nobody outside a company can know whether a role is real. The score adds up public signals: age (30/60/90/180 days), an evergreen-looking title, the same role listed more than once, and a role that disappears and returns. High is 50 or more, medium 25 to 49. Early-career means the title suggests 0 to 2 years of experience. Data comes from public Greenhouse, Lever and Ashby job boards, collected once a day. Captions are jokes.</p></div></section>
 <footer id="gen"></footer>
 
 <script>
 "use strict";
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const fmt=n=>Number(n).toLocaleString('en-IN');
-const safeUrl=u=>/^https:\/\//.test(u||'')?u:null;          // job links come from third parties: https only
-const BUCKETS=[[0,30,'0-30 days','#35d0a0'],[30,60,'30-60','#9bd35a'],[60,90,'60-90','#f0c24b'],[90,180,'90-180','#f08a3c'],[180,1e9,'180+ days','#ef4b4b']];
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:null;            // job links come from third parties: https only
+const BUCKETS=[[0,30,'0-30 days','#12a37a'],[30,60,'30-60','#7aa31a'],[60,90,'60-90','#e0a100'],[90,180,'90-180','#e2641b'],[180,1e9,'180+ days','#c9201a']];
+const GHOST='#6a2cff',INK='#15120e',MUT='#6a6257',GRID='#c9c0aa';
 const bucketOf=a=>BUCKETS.findIndex(b=>a>=b[0]&&a<b[1]);
-const riskColor=s=>s>=50?'#ff5c9a':s>=25?'#f0c24b':'#35d0a0';
+const riskColor=s=>s>=50?'#6a2cff':s>=25?'#e0a100':'#12a37a';
 
-fetch('summary.json').then(r=>r.json()).then(init).catch(()=>{$('#heroLine').textContent='Could not load the data. Try refreshing.'});
+fetch('summary.json').then(r=>r.json()).then(init).catch(()=>{$('#leadp').textContent='Could not load the data. Try refreshing.'});
 
 function init(d){
   const t=d.totals;
-  // ---- title letters
-  [...'Ghost Jobs'].forEach((c,i)=>{const s=el('span',c===' '?'\u00a0':c);s.style.setProperty('--i',i);$('#title').append(s)});
-  $('#heroLine').textContent=`${fmt(t.open_jobs)} open jobs at ${t.companies} companies.`;
-  $('#h1t').textContent='of open jobs are over 60 days old';
-  $('#p1').textContent=`The median job has been open ${t.median_age_days} days, and ${t.over_90_pct}% have passed 90. Each column is an age band; one dot is one job.`;
-  $('#p2').textContent=`${t.early_career_open} roles look entry-level (intern, associate, engineer I...). Highlighted dots are the ones a fresher might apply to.`;
-  const targets={n1:[t.over_60_pct,'%'],n2:[t.early_career_over_90_pct,'%'],n3:[t.high_risk,'']};
-  $('#gen').textContent=`Last updated ${d.generated}. Refreshed daily from public job boards.`;
+  // ---------- masthead + ticker ----------
+  $('#dateline').textContent=new Date(d.generated+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#issue').textContent=Math.max(1,d.history.length);
+  $('#gen').textContent=`Data last updated ${d.generated}. The Ghost Times is a student portfolio project and a satire; it is not a real newspaper.`;
+  const oldest=[...d.top_jobs].sort((a,b)=>b.age_days-a.age_days)[0];
+  const heads=[`${fmt(t.open_jobs)} India jobs tracked across ${t.companies} companies`,`${t.over_90_pct}% have been open over 90 days`,`${t.high_risk} jobs flagged as likely ghosts`,`Median job age: ${t.median_age_days} days`,
+    `${fmt(t.closed_tracked)} postings vanished since tracking began`,oldest?`Oldest ad in the paper: "${oldest.title}", ${fmt(oldest.age_days)} days`:'',`Entry-level roles: ${t.early_career_over_90_pct}% are 90+ days old`].filter(Boolean);
+  const run=$('#run');[0,1].forEach(()=>heads.forEach(h=>run.append(el('span',h))));
 
-  // ---- legend
-  const lg=$('#legend');BUCKETS.forEach(b=>{const s=el('span');const i=el('b');i.style.background=b[3];s.append(i,b[2]);lg.append(s)});
-  const gl=el('span');const gi=el('b');gi.style.background='#ff5c9a';gl.append(gi,'ghost-risk 50+');lg.append(gl);
-
-  // ---- dots (one per open job)
+  // ---------- numbers used by captions ----------
   const raw=(d.dots&&d.dots.length?d.dots:d.top_jobs.map(j=>[j.age_days,j.score,j.early?1:0]));
-  const dots=raw.map(([age,score,early],i)=>({age,score,early:!!early,b:bucketOf(age),ghost:score>=50,
-    seed:Math.random(),ph:Math.random()*6.28,x:0,y:0,delay:Math.random()*.45,i}));
-  dots.sort((a,b)=>a.b-b.b||b.score-a.score);          // stable column order for the histogram
-  dots.forEach((q,i)=>q.i=i);
-  const C=$('#field'),ctx=C.getContext('2d');
-  let W=0,H=0,DPR=1,layouts=null;
-  const mouse={x:-999,y:-999},auto={x:0,y:0};
-  const totalGhosts=dots.filter(q=>q.ghost).length;let busted=0;
-  function bustText(){$('#bust').textContent=busted>=totalGhosts?'All '+totalGhosts+' ghosts busted! Ab neeche scroll karo 😎':'👻 Ghosts busted: '+busted+' / '+totalGhosts+(busted?'':'  (hover over the faint white ghosts)')}
-  bustText();
-  function ghost(x,y,s,a){ctx.globalAlpha=Math.min(1,a);ctx.fillStyle='#ece8ff';ctx.beginPath();ctx.arc(x,y,s,Math.PI,0);ctx.lineTo(x+s,y+s*1.05);
-    for(let i=3;i>=0;i--){ctx.quadraticCurveTo(x+s*(i*.5-.25)*1,y+s*1.5,x+s*(i*.5-.5)*1,y+s*1.05)}ctx.closePath();ctx.fill();
-    ctx.fillStyle='#14102a';ctx.beginPath();ctx.arc(x-s*.35,y-s*.1,s*.17,0,6.283);ctx.arc(x+s*.35,y-s*.1,s*.17,0,6.283);ctx.fill();ctx.globalAlpha=1}
+  const dots=raw.map(([age,score,early],i)=>({age,score,early:!!early,b:bucketOf(age),ghost:score>=50,seed:Math.random(),ph:Math.random()*6.28,delay:Math.random()*.45}));
+  dots.sort((a,b)=>a.b-b.b||b.score-a.score);dots.forEach((q,i)=>q.i=i);
+  const maxAge=Math.max(...dots.map(q=>q.age)),earlyAges=dots.filter(q=>q.early).map(q=>q.age),maxEarly=earlyAges.length?Math.max(...earlyAges):0;
+  const oldestEarly=Math.max(maxEarly,0);
+
+  // ---------- story panel text ----------
+  $('#leadp').textContent=`${fmt(t.open_jobs)} open jobs at ${t.companies} companies, and the oldest listing has been running ${fmt(maxAge)} days. We went looking for the ones that may never have been real.`;
+  $('#p1').textContent=`The median job has been open ${t.median_age_days} days, and ${t.over_90_pct}% have passed 90. Each column is an age band, one dot is one job.`;
+  $('#p2').textContent=`${t.early_career_open} roles look entry-level (intern, associate, engineer I...). The big dots are the ones a fresher might apply to.`;
+  const targets={n0:[maxAge,''],n1:[t.over_60_pct,'%'],n2:[t.early_career_over_90_pct,'%'],n3:[t.high_risk,'']};
+  const lg=$('#legend');BUCKETS.forEach(b=>{const s=el('span');const i=el('b');i.style.background=b[3];s.append(i,b[2]);lg.append(s)});
+  {const s=el('span'),i=el('b');i.style.background=GHOST;s.append(i,'ghost-risk 50+');lg.append(s)}
+
+  // ---------- memes ----------
+  // caps: [x%, y%, w%, h%, fontSize in cqw, style, text]  (boxes are percentages of the image)
+  const MEMES=[
+   {img:'drake_hotline_bling',r:'-1.2deg',src:'Template: Drake, Hotline Bling',caps:[[52,3,46,44,5.2,'board',`Applying to a job that is ${fmt(maxAge)} days old`],[52,53,46,44,5.2,'board','Checking its age on The Ghost Times first']]},
+   {img:'grus_plan',r:'1deg',src:"Template: Gru's Plan",caps:[[28,9,20,38,3.3,'board','Find a job on the portal'],[79,9,19,38,3.3,'board','Tailor resume for 3 hours'],[28,60,20,37,3.3,'board','Apply with full josh'],[79,60,19,37,3.3,'board',`Job open for ${fmt(maxAge)} days`]]},
+   {img:'distracted_boyfriend',r:'.8deg',src:'Template: Distracted Boyfriend',caps:[[3,63,40,16,3.6,'chip2',`"Fresher welcome!" (open ${fmt(oldestEarly)} days)`],[47,53,26,14,3.2,'chip2','Me, with 0 offers'],[75,47,23,16,3.1,'chip2','Jobs that actually reply']]},
+   {img:'expanding_brain',r:'-.8deg',src:'Template: Expanding Brain',caps:[[2,2,45,22,5.2,'board','Apply to every job'],[2,27,45,22,5.2,'board','Apply to "urgent hiring" jobs'],[2,52,45,22,5.2,'board','Apply only to jobs under 30 days old'],[2,77,45,21,5.2,'board',`Check the ghost score first (${t.high_risk} today)`]]},
+   {img:'waiting_skeleton',r:'1.2deg',src:'Template: Waiting Skeleton',caps:[[3,1,94,19,9.5,'imp','Me waiting for a reply from'],[3,80,94,19,9.5,'imp',`a job open ${fmt(maxAge)} days`]]},
+   {img:'two_buttons',r:'-1deg',src:'Template: Daily Struggle (Two Buttons)',caps:[[9,14,36,17,5.2,'chip2',`Apply to the ${fmt(maxAge)}-day-old job`],[50,9,27,14,4.6,'chip2','Check if it is a ghost first']]},
+   {img:'hide_the_pain_harold',r:'.6deg',src:'Template: Hide the Pain Harold',caps:[[3,1,94,19,8.2,'imp','"Immediate joiner needed"'],[3,80,94,19,8.2,'imp',`(open for ${fmt(oldestEarly)} days)`]]},
+   {img:'surprised_pikachu',r:'-1deg',src:'Template: Surprised Pikachu',caps:[[3,1,94,19,8.2,'imp',`Applies to a ${fmt(maxAge)}-day-old job`],[3,80,94,19,8.2,'imp','No reply. Shocked.']]},
+   {img:'roll_safe_think_about_it',r:'.9deg',src:'Template: Roll Safe',caps:[[3,2,94,22,7.4,'imp',"You can't get ghosted"],[3,76,94,22,7.4,'imp','if the job never existed']]}
+  ];
+  const buildMeme=(m,small)=>{
+    const f=el('figure',undefined,'mm');f.style.setProperty('--r',m.r);
+    const box=el('div',undefined,'box'),img=new Image();img.src='memes/'+m.img+'.jpg';img.alt=m.src.replace('Template: ','')+' meme with a caption about job postings';img.loading='lazy';box.append(img);
+    m.caps.forEach(([x,y,w,h,fs,cls,txt])=>{const c=el('div',txt,'cap '+cls);c.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%;font-size:${fs}cqw`;box.append(c)});
+    f.append(box);if(!small)f.append(el('figcaption',m.src));return f};
+  MEMES.forEach(m=>$('#wall').append(buildMeme(m)));
+  {const st=buildMeme(MEMES.find(m=>m.img==='surprised_pikachu'),true);st.removeAttribute('class');st.className='mm sticker';st.id='sticker';st.style.setProperty('--r','0deg');$('#sticker').replaceWith(st)}
+
+  // ---------- canvas story ----------
+  const C=$('#field'),ctx=C.getContext('2d');let W=0,H=0,DPR=1,layouts=null;const mouse={x:-999,y:-999};
   C.parentElement.addEventListener('pointermove',e=>{const r=C.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top});
   C.parentElement.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-999});
-
-  function chartRect(){const wide=W>820;return wide?{x0:W*.42,x1:W*.95,y0:H*.14,y1:H*.84}:{x0:W*.06,x1:W*.94,y0:H*.1,y1:H*.5}}
+  const chartRect=()=>W>820?{x0:W*.43,x1:W*.96,y0:H*.13,y1:H*.83}:{x0:W*.06,x1:W*.94,y0:H*.08,y1:H*.5};
   function build(){
     DPR=Math.min(devicePixelRatio||1,2);W=C.clientWidth;H=C.clientHeight;C.width=W*DPR;C.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
     const R=chartRect(),cw=(R.x1-R.x0)/BUCKETS.length,counts=BUCKETS.map((_,k)=>dots.filter(q=>q.b===k).length);
-    // histogram: largest dot spacing so the tallest column still fits
     let sp=10;for(;sp>2.6;sp-=.4){const per=Math.max(1,Math.floor(cw*.78/sp));if(Math.max(...counts.map(c=>Math.ceil(c/per)))*sp<=(R.y1-R.y0)*.9)break}
-    const per=Math.max(1,Math.floor(cw*.78/sp)),seen=BUCKETS.map(()=>0);
+    const per=Math.max(1,Math.floor(cw*.78/sp)),seen=BUCKETS.map(()=>0),mx=Math.max(400,...dots.map(z=>z.age));
     layouts={sp,counts,R,cw,
       field:dots.map(q=>[q.seed*W,((q.seed*977)%1)*H]),
       hist:dots.map(q=>{const n=seen[q.b]++,col=n%per,row=Math.floor(n/per),left=R.x0+q.b*cw+(cw-per*sp)/2;return[left+col*sp+sp/2,R.y1-row*sp-sp/2]}),
-      scatter:dots.map(q=>{const mx=Math.max(400,...dots.map(z=>z.age));const x=R.x0+Math.sqrt(q.age/mx)*(R.x1-R.x0)*.97;const y=R.y1-clamp(q.score/70)*(R.y1-R.y0)+(((q.seed*131)%1)-.5)*30;return[x+(((q.seed*57)%1)-.5)*8,y]})};
-    dots.forEach(q=>{q.fx=layouts.field[q.i][0];q.fy=layouts.field[q.i][1]});
+      scatter:dots.map(q=>{const x=R.x0+Math.sqrt(q.age/mx)*(R.x1-R.x0)*.97+(((q.seed*57)%1)-.5)*8,y=R.y1-clamp(q.score/70)*(R.y1-R.y0)+(((q.seed*131)%1)-.5)*30;return[x,y]})};
   }
-  addEventListener('resize',()=>{build();need=true});
-  build();
-
-  // ---- scroll state
-  const story=$('#story'),panels=$$('.panel'),N=4;let p=0,need=true,lastY=-1,shown=new Set();
+  addEventListener('resize',()=>{build();need=true});build();
+  const story=$('#story'),panels=$$('.panel'),N=4;let p=0,need=true,shown=new Set();
   function readScroll(){
-    const y=scrollY,r=story.getBoundingClientRect(),span=story.offsetHeight-innerHeight;
-    p=clamp(-r.top/span)*(N-1);
-    $('#bar').style.transform=`scaleX(${clamp(y/(document.documentElement.scrollHeight-innerHeight))})`;
-    panels.forEach(el_=>{
-      const i=+el_.dataset.i,dist=p-i,a=clamp(1-Math.abs(dist)*1.9);
-      el_.style.opacity=a;el_.style.transform=innerWidth>820?`translateY(calc(-50% + ${dist*-46}px))`:`translateY(${dist*-30}px)`;
-      el_.classList.toggle('on',a>.5);
-      if(a>.5&&i>0&&!shown.has(i)){shown.add(i);countUp(i)}
-    });
-    $('#cue').style.opacity=clamp(1-p*3);
-    parallax();need=true;
+    const r=story.getBoundingClientRect(),span=story.offsetHeight-innerHeight;p=clamp(-r.top/span)*(N-1);
+    $('#bar').style.transform=`scaleX(${clamp(scrollY/(document.documentElement.scrollHeight-innerHeight))})`;
+    panels.forEach(n=>{const i=+n.dataset.i,dist=p-i,a=clamp(1.15-Math.abs(dist)*1.9);
+      n.style.opacity=a;n.style.transform=innerWidth>820?`translateY(calc(-50% + ${dist*-44}px))`:`translateY(${dist*-28}px)`;n.classList.toggle('on',a>.5);
+      if(a>.5&&!shown.has(i)){shown.add(i);countUp(i)}});
+    $('#sticker').style.opacity=clamp(1-p*2.4);$('#cue').style.opacity=clamp(1-p*3);need=true;
   }
-  function countUp(i){
-    const [v,suf]=targets['n'+i],node=$('#n'+i);if(reduce){node.textContent=v+suf;return}
-    const t0=performance.now();(function f(now){const k=clamp((now-t0)/1100);node.textContent=(Number.isInteger(v)?Math.round(v*ease(k)):(v*ease(k)).toFixed(1))+suf;if(k<1)requestAnimationFrame(f)})(t0);
-  }
-  if(reduce)Object.keys(targets).forEach(k=>{$('#'+k).textContent=targets[k][0]+targets[k][1]});
-
-  // ---- draw
-  function pos(q,layA,layB,m){const a=layouts[layA][q.i],b=layouts[layB][q.i];const k=ease(clamp((m-q.delay*.5)/(1-.5*.45)));return[lerp(a[0],b[0],k),lerp(a[1],b[1],k)]}
-  let tick=0,lastT=0;
+  function countUp(i){const [v,suf]=targets['n'+i],node=$('#n'+i);if(reduce){node.textContent=fmt(v)+suf;return}
+    const t0=performance.now();(function f(now){const k=clamp((now-t0)/1100);node.textContent=(Number.isInteger(v)?fmt(Math.round(v*ease(k))):(v*ease(k)).toFixed(1))+suf;if(k<1)requestAnimationFrame(f)})(t0)}
+  if(reduce)Object.keys(targets).forEach(k=>{$('#'+k).textContent=fmt(targets[k][0])+targets[k][1]});
+  const pos=(q,A,B,m)=>{const a=layouts[A][q.i],b=layouts[B][q.i],k=ease(clamp((m-q.delay*.5)/(1-.5*.45)));return[lerp(a[0],b[0],k),lerp(a[1],b[1],k)]};
+  let lastT=0;
   function draw(now){
-    requestAnimationFrame(draw);
-    if(now-lastT<22)return;lastT=now;                         // ~45 fps cap keeps the laptop cool
-    const inStory=story.getBoundingClientRect().bottom>0;
-    if(!inStory||(!need&&p>.05&&!(reduce===false&&p<.05)))return;
-    need=false;tick=now/1000;
+    requestAnimationFrame(draw);if(now-lastT<22)return;lastT=now;
+    if(story.getBoundingClientRect().bottom<=0||!(need||p<.6))return;need=false;const tick=now/1000;
     ctx.clearRect(0,0,W,H);
-    // which two layouts, and how far between them
-    let A='field',B='field',m=0;
-    if(p<1){A='field';B='hist';m=p}else if(p<2){A='hist';B='hist';m=0}else{A='hist';B='scatter';m=clamp(p-2)}
-    const earlyF=p<1?0:p<2?clamp(p-1):clamp(1-(p-2));         // early-career highlight rises in ch.2, fades into ch.3
-    const ghostF=clamp(p-2);
-    const hero=1-clamp(p*2);
-    auto.x=W*(.55+.28*Math.sin(tick*.5));auto.y=H*(.5+.3*Math.sin(tick*.37+1));
-    const torch=mouse.x>-900?mouse:auto;
+    let A='field',B='hist',m=p;if(p>=1&&p<2){A='hist';B='hist';m=0}else if(p>=2){A='hist';B='scatter';m=clamp(p-2)}
+    const earlyF=p<1?0:p<2?clamp(p-1):clamp(1-(p-2)),ghostF=clamp(p-2),hero=1-clamp(p*2);
     for(const q of dots){
-      let [x,y]=pos(q,A,B,m);
-      if(hero>0){x+=Math.sin(tick*.6+q.ph)*10*hero;y+=Math.cos(tick*.5+q.ph*1.3)*10*hero}
-      const dx=x-mouse.x,dy=y-mouse.y,d2=dx*dx+dy*dy;
-      if(d2<14000){const f=(1-d2/14000)*26,d=Math.sqrt(d2)||1;x+=dx/d*f;y+=dy/d*f}
-      let al=.9;
-      if(earlyF>0)al*=lerp(1,q.early?1:.1,earlyF);
-      if(ghostF>0)al*=lerp(1,q.ghost?1:.22,ghostF);
-      let lit=1;
-      if(hero>0){const ddx=x-torch.x,ddy=y-torch.y,k=clamp(1-Math.sqrt(ddx*ddx+ddy*ddy)/270);lit=.06+.94*k*k*(3-2*k);al*=lerp(1,lit,hero)}
-      if(q.ghost&&hero>.35&&!q.busted){                       // ghosts float in the dark; the torch reveals them
-        const gy=y+Math.sin(tick*2+q.ph)*5;
-        if(lit>.55&&mouse.x>-900&&Math.hypot(x-mouse.x,gy-mouse.y)<24){q.busted=true;q.bt=now;q.bx=x;q.by=gy;busted++;bustText()}
-        else{ghost(x,gy,12,Math.max(.05,al*lit+.04)*hero);continue}
-      }
-      const r=(m>0||p>=1?layouts.sp*.4:2.1)*(1+(q.ghost?ghostF*.5:0)+(q.early?earlyF*.5:0));
-      const col=ghostF>.02&&q.ghost?'#ff5c9a':BUCKETS[q.b][3];
-      if(ghostF>.3&&q.ghost){ctx.globalAlpha=al*.16*ghostF;ctx.fillStyle='#ff5c9a';ctx.beginPath();ctx.arc(x,y,r*2.2,0,6.283);ctx.fill()}
-      ctx.globalAlpha=al;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,Math.max(1.2,r),0,6.283);ctx.fill();
+      let [x,y]=pos(q,A,B,m);if(hero>0){x+=Math.sin(tick*.6+q.ph)*10*hero;y+=Math.cos(tick*.5+q.ph*1.3)*10*hero}
+      const dx=x-mouse.x,dy=y-mouse.y,d2=dx*dx+dy*dy;if(d2<14000){const f=(1-d2/14000)*24,dd=Math.sqrt(d2)||1;x+=dx/dd*f;y+=dy/dd*f}
+      let al=.88;if(earlyF>0)al*=lerp(1,q.early?1:.1,earlyF);if(ghostF>0)al*=lerp(1,q.ghost?1:.2,ghostF);
+      const r=(m>0||p>=1?layouts.sp*.4:2.3)*(1+(q.ghost?ghostF*.6:0)+(q.early?earlyF*.55:0));
+      const col=ghostF>.02&&q.ghost?GHOST:BUCKETS[q.b][3];
+      if(ghostF>.3&&q.ghost){ctx.globalAlpha=al*.18*ghostF;ctx.fillStyle=GHOST;ctx.beginPath();ctx.arc(x,y,r*2.4,0,6.283);ctx.fill()}
+      ctx.globalAlpha=al;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,Math.max(1.3,r),0,6.283);ctx.fill();
+      if(earlyF>.5&&q.early){ctx.globalAlpha=al*.8;ctx.strokeStyle=INK;ctx.lineWidth=1.4;ctx.stroke()}
     }
-    for(const q of dots){if(q.bt&&now-q.bt<800){const k=(now-q.bt)/800;ctx.globalAlpha=1-k;ctx.strokeStyle='#ff5c9a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.bx,q.by,10+k*46,0,6.283);ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 14px system-ui';ctx.textAlign='center';ctx.fillText('BOO!',q.bx,q.by-14-k*26)}}
-    ctx.lineWidth=1;ctx.globalAlpha=1;axes(A,B,m,ghostF);
-    if(!reduce&&p<.6)need=true;                                // keep drifting only near the top
+    ctx.globalAlpha=1;axes(ghostF);if(!reduce&&p<.6)need=true;
   }
-  function axes(A,B,m,ghostF){
-    const R=layouts.R;ctx.font='600 12px system-ui,sans-serif';ctx.textAlign='center';
-    const hist=p>.35&&p<2.6?clamp(p<1?(p-.35)/.65:p<2?1:1-(p-2)/.6):0;
-    if(hist>0){ctx.globalAlpha=hist;ctx.fillStyle='#8b95a8';
-      BUCKETS.forEach((b,k)=>{const cx=R.x0+k*layouts.cw+layouts.cw/2;ctx.fillText(b[2],cx,R.y1+22);ctx.fillStyle=b[3];ctx.fillText(layouts.counts[k],cx,R.y1+40);ctx.fillStyle='#8b95a8'});
-      ctx.strokeStyle='#232a38';ctx.beginPath();ctx.moveTo(R.x0,R.y1+5);ctx.lineTo(R.x1,R.y1+5);ctx.stroke()}
-    if(p>2.3){const a=clamp((p-2.3)/.7);ctx.globalAlpha=a;ctx.fillStyle='#8b95a8';ctx.textAlign='left';ctx.fillText('older →',R.x1-70,R.y1+24);
-      ctx.save();ctx.translate(R.x0-16,R.y0+90);ctx.rotate(-Math.PI/2);ctx.fillText('more warning signs →',0,0);ctx.restore();
-      const y50=R.y1-clamp(50/70)*(R.y1-R.y0);ctx.strokeStyle='#ff5c9a';ctx.globalAlpha=a*.5;ctx.setLineDash([5,6]);ctx.beginPath();ctx.moveTo(R.x0,y50);ctx.lineTo(R.x1,y50);ctx.stroke();ctx.setLineDash([]);
-      ctx.globalAlpha=a;ctx.fillStyle='#ff5c9a';ctx.fillText('ghost line (50)',R.x0+4,y50-6)}
+  function axes(ghostF){
+    const R=layouts.R;ctx.font='700 12px system-ui,sans-serif';ctx.textAlign='center';
+    const h=p>.35&&p<2.6?clamp(p<1?(p-.35)/.65:p<2?1:1-(p-2)/.6):0;
+    if(h>0){ctx.globalAlpha=h;BUCKETS.forEach((b,k)=>{const cx=R.x0+k*layouts.cw+layouts.cw/2;ctx.fillStyle=MUT;ctx.fillText(b[2],cx,R.y1+22);ctx.fillStyle=b[3];ctx.font='800 14px system-ui,sans-serif';ctx.fillText(layouts.counts[k],cx,R.y1+41);ctx.font='700 12px system-ui,sans-serif'});
+      ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(R.x0,R.y1+5);ctx.lineTo(R.x1,R.y1+5);ctx.stroke();ctx.lineWidth=1}
+    if(p>2.3){const a=clamp((p-2.3)/.7);ctx.globalAlpha=a;ctx.fillStyle=MUT;ctx.textAlign='left';ctx.fillText('older →',R.x1-62,R.y1+24);
+      ctx.save();ctx.translate(R.x0-14,R.y0+96);ctx.rotate(-Math.PI/2);ctx.fillText('more warning signs →',0,0);ctx.restore();
+      const y50=R.y1-clamp(50/70)*(R.y1-R.y0);ctx.strokeStyle=GHOST;ctx.globalAlpha=a*.7;ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(R.x0,y50);ctx.lineTo(R.x1,y50);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;
+      ctx.globalAlpha=a;ctx.fillStyle=GHOST;ctx.fillText('THE GHOST LINE (50)',R.x0+4,y50-7)}
     ctx.globalAlpha=1;
   }
   requestAnimationFrame(draw);
+  let sticking=false;addEventListener('scroll',()=>{if(!sticking){sticking=true;requestAnimationFrame(()=>{sticking=false;readScroll()})}},{passive:true});
 
-  // ---- parallax (big outline words) + marquee
-  function parallax(){
-    $$('.ghostword').forEach(w=>{const r=w.parentElement.getBoundingClientRect();if(r.bottom<-200||r.top>innerHeight+200)return;
-      w.style.transform=`translate3d(${(r.top+r.height/2-innerHeight/2)*(+w.dataset.speed)*3}px,0,0)`});
-    const y=scrollY,rows=[['#m1',-.35],['#m2',.35]];
-    rows.forEach(([s,sp],k)=>{const row=$(s),half=row.scrollWidth/2||1;let x=((y*sp)%half);row.style.transform=`translate3d(${k===0?-Math.abs(x)-0:-half+Math.abs(x)%half}px,0,0)`});
-  }
-  let tickScroll=false;addEventListener('scroll',()=>{if(!tickScroll){tickScroll=true;requestAnimationFrame(()=>{tickScroll=false;readScroll()})}},{passive:true});
-
-  // ---- meme wall (text, CSS and emoji only; every number comes from today's data)
-  const maxAge=Math.max(...dots.map(q=>q.age)),earlyAges=dots.filter(q=>q.early).map(q=>q.age),maxEarly=earlyAges.length?Math.max(...earlyAges):0;
-  const oldestJob=[...d.top_jobs].sort((a,b)=>b.age_days-a.age_days)[0];
-  const card=(cls,...kids)=>{const c=el('div',undefined,'meme '+cls);kids.forEach(k=>c.append(k));return c};
-  const wall=$('#memewall');
-  wall.append(
-    card('nb',el('div','Nobody:','tiny'),el('div','Absolutely nobody:','tiny'),el('div','A job posting:','tiny'),el('div','*open for '+fmt(maxAge)+' days*','imp'),el('div','💀','emo')),
-    (()=>{const v=el('div',undefined,'vs'),a=el('div',undefined,'a'),b=el('div',undefined,'b');
-      a.append(el('b','Job description'),el('div','Fresher welcome. 0 to 1 year. Immediate joiner! 🏃'));
-      b.append(el('b','Reality'),el('div',`Entry-level roles open up to ${fmt(maxEarly)} days. Immediate joiner... of which decade? 🗓️`));
-      v.append(a,b);return card('',el('div','JD vs Reality','imp'),v,el('div',`${t.early_career_over_90_pct}% of entry-level roles have been open 90+ days.`,'tiny'))})(),
-    (()=>{const w=el('div',undefined,'drake');
-      const r1=el('div',undefined,'rw no'),r2=el('div',undefined,'rw yes');
-      r1.append(el('div','🙅','ic'),el('div',oldestJob?`Applying to "${oldestJob.title}" (open ${fmt(oldestJob.age_days)} days)`:'Applying to a job that is 800 days old','tx'));
-      r2.append(el('div','🙆','ic'),el('div','Checking Ghost Jobs India first','tx'));w.append(r1,r2);return card('',w)})(),
-    card('fine',el('div','🐶☕🔥','emo'),el('div','"This is fine."','imp'),el('div',`Me: 47 applications, 0 replies. ${t.over_90_pct}% of open jobs are older than 90 days, so, yeah.`,'tiny')),
-    card('quiet',el('div','🦗','emo'),el('div','Itna sannata kyun hai bhai?','imp'),el('div','Your inbox, 3 days after applying','tiny'))
-  );
-  // interactive: how it feels to wait for a reply (a joke, not a statistic)
-  const STAGES=[[0,'😀','You just applied. So excited!'],[3,'🙂','Recruiter is "busy".'],[7,'😐','Status: "under review".'],[21,'🥲','The role is "on hold".'],[45,'😶','Itna sannata kyun hai bhai?'],[90,'😵','Plot twist: it may never have been open.'],[180,'💀','You are now a ghost too.'],[365,'👻','A full year. You have been ghosted. Welcome.']];
-  const simEmo=el('div','😀','emo'),simDay=el('div','Day 0','simday'),simCap=el('div','Press the button. Fast-forward time.','simcap'),simBtn=el('button','Hit Apply 📨','chip');
-  let simT=null;
-  const paintSim=day=>{const st=[...STAGES].reverse().find(x=>day>=x[0]);simEmo.textContent=st[1];simCap.textContent=st[2];simDay.textContent='Day '+day};
-  simBtn.onclick=()=>{clearInterval(simT);let day=0;paintSim(0);simBtn.textContent='Waiting…';simT=setInterval(()=>{day=Math.min(365,day+4);paintSim(day);if(day>=365){clearInterval(simT);simBtn.textContent='Apply again 📨'}},90)};
-  wall.append(card('',el('div','Waiting for a reply','imp'),simEmo,simDay,simCap,simBtn));
-
-  // ---- swipe game
+  // ---------- swipe game ----------
   const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const kind=j=>j.score>=50?'ghost':j.score>=25?'sus':'alive';
-  const ghostsPool=d.top_jobs.filter(j=>j.score>=50),susPool=d.top_jobs.filter(j=>j.score>=25&&j.score<50),alivePool=d.fresh_jobs||[];
-  let deck=[],idx=0,game={applied:0,ghostApplied:0,dodged:0,total:0},locked=false;
-  function newDeck(){deck=shuffle([...shuffle(ghostsPool).slice(0,5),...shuffle(susPool).slice(0,2),...shuffle(alivePool).slice(0,5)]);idx=0;game={applied:0,ghostApplied:0,dodged:0,total:0};locked=false;showCard()}
+  const gPool=d.top_jobs.filter(j=>j.score>=50),sPool=d.top_jobs.filter(j=>j.score>=25&&j.score<50),aPool=d.fresh_jobs||[];
+  let deck=[],idx=0,game,locked=false;
+  function newDeck(){deck=shuffle([...shuffle(gPool).slice(0,5),...shuffle(sPool).slice(0,2),...shuffle(aPool).slice(0,5)]);idx=0;game={applied:0,ghostApplied:0,dodged:0,total:0};locked=false;showCard()}
   function showCard(){
-    const box=$('#deck');box.replaceChildren();$('#swmsg').textContent='';$('#swmsg').className='swmsg';
-    if(idx>=deck.length){return finish()}
+    const box=$('#deck');box.replaceChildren();$('#swmsg').textContent='';$('#swmsg').className='swmsg';if(idx>=deck.length)return finish();
     const j=deck[idx],c=el('div',undefined,'sc');
-    c.append(el('div','Job '+(idx+1)+' of '+deck.length,'tiny'),el('h3',j.title),el('div',(j.name||j.company)+(j.locations&&j.locations[0]?' · '+j.locations[0]:''),'co'),el('div','Age and risk: hidden. Trust your gut.','tiny'));
-    const sl=el('div','SKIP','stamp l'),sr=el('div','APPLY','stamp r');c.append(sl,sr);box.append(c);
+    c.append(el('div','Ad '+(idx+1)+' of '+deck.length,'tiny'),el('h3',j.title),el('div',(j.name||j.company)+(j.locations&&j.locations[0]?' · '+j.locations[0]:''),'co'),el('div','Age and risk are hidden. Trust your gut.','co'));
+    const sl=el('div','SKIP','st l'),sr=el('div','APPLY','st r');c.append(sl,sr);box.append(c);
     let sx=null,dx=0;
     c.onpointerdown=e=>{if(locked)return;sx=e.clientX;c.setPointerCapture(e.pointerId);c.style.transition='none'};
     c.onpointermove=e=>{if(sx===null)return;dx=e.clientX-sx;c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;sl.style.opacity=clamp(-dx/90);sr.style.opacity=clamp(dx/90)};
     c.onpointerup=()=>{if(sx===null)return;sx=null;c.style.transition='transform .25s';if(dx>90)choose(true);else if(dx<-90)choose(false);else{c.style.transform='';sl.style.opacity=sr.style.opacity=0}dx=0};
   }
   function choose(apply){
-    if(locked||idx>=deck.length)return;locked=true;const j=deck[idx],k=kind(j),msg=$('#swmsg'),c=$('#deck .sc');
+    if(locked||idx>=deck.length)return;locked=true;const j=deck[idx],k=kind(j),msg=$('#swmsg'),c=$('#deck .sc'),a=j.age_days;
     if(c){c.style.transition='transform .3s,opacity .3s';c.style.transform=`translateX(${apply?420:-420}px) rotate(${apply?20:-20}deg)`;c.style.opacity=0}
-    game.total++;if(apply)game.applied++;
-    const a=j.age_days;let text,cls;
+    game.total++;if(apply)game.applied++;let text,cls;
     if(apply&&k==='ghost'){game.ghostApplied++;text=`Ghosted in advance 💀 Open ${fmt(a)} days. ${j.reasons&&j.reasons[1]?j.reasons[1]+'.':''}`;cls='bad'}
     else if(apply&&k==='sus'){text=`Sus 🤨 open ${fmt(a)} days. Apply, but do not wait by the phone.`;cls='meh'}
     else if(apply){text=`Looks alive 🙂 posted ${fmt(a)} days ago. Good pick.`;cls='good'}
@@ -415,80 +352,63 @@ function init(d){
     setTimeout(()=>{idx++;locked=false;showCard()},1500);
   }
   function finish(){
-    const box=$('#deck');box.replaceChildren();const c=el('div',undefined,'sc');
-    const title=game.ghostApplied===0?'Ghost Hunter 🏆':game.ghostApplied<=2?'Rookie 🔦':'Bhai, tu to ghosted ho gaya 💀';
-    c.style.cursor='default';c.append(el('h3',title),el('div',`You applied to ${game.applied} of ${game.total} jobs. Ghosts dodged: ${game.dodged}. Ghosts you applied to: ${game.ghostApplied}.`,'co'));
-    const share=el('button','Copy my result','chip'),again=el('button','Play again','chip');share.style.margin=again.style.margin='14px 8px 0 0';
-    share.onclick=async()=>{const txt=`I scored "${title}" on Ghost Jobs India: dodged ${game.dodged} ghost jobs, applied to ${game.ghostApplied}. Try it: ${location.href.split('#')[0]}`;try{await navigator.clipboard.writeText(txt);share.textContent='Copied!'}catch{share.textContent='Copy failed'}};
-    again.onclick=newDeck;const row=el('div');row.append(share,again);c.append(row);box.append(c);
-    $('#swscore').textContent='';
+    const box=$('#deck');box.replaceChildren();const c=el('div',undefined,'sc'),title=game.ghostApplied===0?'Ghost Hunter 🏆':game.ghostApplied<=2?'Rookie 🔦':'Bhai, tu to ghosted ho gaya 💀';
+    c.style.cursor='default';c.append(el('h3',title),el('div',`You applied to ${game.applied} of ${game.total} ads. Ghosts dodged: ${game.dodged}. Ghosts you applied to: ${game.ghostApplied}.`,'co'));
+    const share=el('button','Copy my result','chip'),again=el('button','Play again','chip');share.style.margin=again.style.margin='14px 10px 0 0';
+    share.onclick=async()=>{const txt=`I scored "${title}" on The Ghost Times: dodged ${game.dodged} ghost jobs, applied to ${game.ghostApplied}. Try it: ${location.href.split('#')[0]}`;try{await navigator.clipboard.writeText(txt);share.textContent='Copied!'}catch{share.textContent='Copy failed'}};
+    again.onclick=newDeck;const row=el('div');row.append(share,again);c.append(row);box.append(c);$('#swscore').textContent='';
   }
   $('#swNo').onclick=()=>choose(false);$('#swYes').onclick=()=>choose(true);
-  addEventListener('keydown',e=>{const r=$('#swipe').getBoundingClientRect();if(r.top>innerHeight*.6||r.bottom<innerHeight*.3)return;if(e.key==='ArrowRight'){e.preventDefault();choose(true)}else if(e.key==='ArrowLeft'){e.preventDefault();choose(false)}});
-  if(ghostsPool.length||alivePool.length)newDeck();else $('#deck').append(el('p','Not enough data to play yet.','lede'));
+  addEventListener('keydown',e=>{const r=$('#swipe').getBoundingClientRect();if(r.top>innerHeight*.6||r.bottom<innerHeight*.3||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){e.preventDefault();choose(true)}else if(e.key==='ArrowLeft'){e.preventDefault();choose(false)}});
+  if(gPool.length||aPool.length)newDeck();else $('#deck').append(el('p','Not enough data to play yet.'));
 
-  // ---- league bars
+  // ---------- classifieds ----------
+  const J=d.top_jobs;let shownN=18,onlyEarly=false;
+  function drawAds(){
+    const q=$('#q').value.toLowerCase(),box=$('#adlist');box.replaceChildren();
+    const list=J.filter(j=>(!onlyEarly||j.early)&&((j.name||j.company)+' '+j.title).toLowerCase().includes(q));
+    list.slice(0,shownN).forEach((j,n)=>{
+      const href=safeUrl(j.url),c=el(href?'a':'div',undefined,'ad');if(href){c.href=href;c.target='_blank';c.rel='noopener noreferrer'}
+      c.style.setProperty('--r',((n%5)-2)*.35+'deg');
+      const st=el('div',undefined,'stamp');st.style.setProperty('--c',riskColor(j.score));st.append('OPEN '+fmt(j.age_days),el('small','DAYS · RISK '+j.score));
+      c.append(el('div','WANTED','w'),el('h3',j.title),el('div',(j.name||j.company)+(j.locations&&j.locations[0]?' · '+j.locations[0]:''),'co'),el('div',(j.reasons||[]).join(' · '),'why'),st);box.append(c)});
+    $('#empty').hidden=list.length>0;$('#moreAds').hidden=list.length<=shownN;
+  }
+  $('#q').oninput=()=>{shownN=18;drawAds()};
+  $('#early').onclick=e=>{onlyEarly=!onlyEarly;e.target.classList.toggle('act',onlyEarly);e.target.setAttribute('aria-pressed',onlyEarly);shownN=18;drawAds()};
+  $('#moreAds').onclick=()=>{shownN+=18;drawAds()};drawAds();
+
+  // ---------- market watch ----------
   const L=d.league.map(c=>({...c,name:c.name||c.company}));let sortKey='avg_score',all=false;
-  const SORTS=[['avg_score','Riskiest'],['open','Most jobs'],['median_age','Oldest'],['high_risk','Most ghosts']];
-  SORTS.forEach(([k,label])=>{const b=el('button',label,'chip'+(k===sortKey?' act':''));b.dataset.k=k;b.onclick=()=>{sortKey=k;$$('#sortTools .chip').forEach(x=>x.classList.toggle('act',x.dataset.k===k));drawRows()};$('#sortTools').append(b)});
+  [['avg_score','Riskiest'],['open','Most ads'],['median_age','Oldest'],['high_risk','Most ghosts']].forEach(([k,label])=>{const b=el('button',label,'chip'+(k===sortKey?' act':''));b.dataset.k=k;b.onclick=()=>{sortKey=k;$$('#sortTools .chip').forEach(x=>x.classList.toggle('act',x.dataset.k===k));drawRows()};$('#sortTools').append(b)});
   const rowsBox=$('#rows');
   function drawRows(){
     rowsBox.replaceChildren();const list=[...L].sort((a,b)=>b[sortKey]-a[sortKey]||b.open-a.open),max=Math.max(...L.map(c=>c.avg_score))||1;
     list.slice(0,all?list.length:10).forEach(c=>{
-      const r=el('div',undefined,'row'),f=el('div',undefined,'fill');f.dataset.w=(c.avg_score/max*100)+'%';
-      const tr=el('div',undefined,'track');tr.append(f);
-      const m=el('div',undefined,'meta');m.innerHTML='';[['score ',c.avg_score],[' · open ',c.open],[' · median ',c.median_age+'d'],[' · ghosts ',c.high_risk]].forEach(([a,b])=>{m.append(a);m.append(Object.assign(el('b',String(b))))});
+      const r=el('div',undefined,'row'),f=el('div',undefined,'fill');f.dataset.w=(c.avg_score/max*100)+'%';const tr=el('div',undefined,'track');tr.append(f);
+      const m=el('div',undefined,'meta');[['score ',c.avg_score],[' · open ',c.open],[' · median ',c.median_age+'d'],[' · ghosts ',c.high_risk]].forEach(([a,b])=>{m.append(a);m.append(el('b',String(b)))});
       r.append(el('div',c.name,'nm'),tr,m);rowsBox.append(r)});
     $('#moreRows').textContent=all?'Show top 10':`Show all ${L.length} companies`;
     requestAnimationFrame(()=>requestAnimationFrame(()=>$$('#rows .fill').forEach(f=>f.style.width=reduce||rowsVisible()?f.dataset.w:'0')));
   }
-  const rowsVisible=()=>{const r=rowsBox.getBoundingClientRect();return r.top<innerHeight*.9};
+  const rowsVisible=()=>rowsBox.getBoundingClientRect().top<innerHeight*.9;
   $('#moreRows').onclick=()=>{all=!all;drawRows()};drawRows();
 
-  // ---- marquee (oldest roles)
-  const oldest=[...d.top_jobs].sort((a,b)=>b.age_days-a.age_days).slice(0,24);
-  [['#m1',oldest.slice(0,12)],['#m2',oldest.slice(12)]].forEach(([s,list])=>{
-    const row=$(s);for(let k=0;k<2;k++)list.forEach(j=>{const c=el('div',undefined,'mc');c.append(el('b',j.name||j.company),el('span',j.title));const e=el('span');e.append(el('em',j.age_days+' days open'));c.append(e);row.append(c)})});
-
-  // ---- hall of ghosts
-  const J=d.top_jobs;let shownN=18,onlyEarly=false;
-  function drawCards(){
-    const q=$('#q').value.toLowerCase(),box=$('#cards');box.replaceChildren();
-    const list=J.filter(j=>(!onlyEarly||j.early)&&((j.name||j.company)+' '+j.title).toLowerCase().includes(q));
-    list.slice(0,shownN).forEach(j=>{
-      const href=safeUrl(j.url),c=el(href?'a':'div',undefined,'jc');if(href){c.href=href;c.target='_blank';c.rel='noopener noreferrer'}
-      const col=riskColor(j.score);c.style.setProperty('--c',col);
-      const ring=el('div',undefined,'ring');ring.style.setProperty('--p',clamp(j.age_days/365)*100);ring.style.setProperty('--c',col);
-      const rs=el('span',String(j.age_days));rs.append(el('small','DAYS'));ring.append(rs);
-      const body=el('div');body.append(el('h3',j.title),el('div',(j.name||j.company)+(j.locations&&j.locations[0]?' · '+j.locations[0]:''),'co'),el('div',(j.reasons||[]).join(' · '),'why'));
-      c.append(ring,body,el('div','RISK '+j.score,'score'));
-      if(!reduce){c.onpointermove=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`rotateY(${x*9}deg) rotateX(${-y*9}deg) translateZ(6px)`};c.onpointerleave=()=>c.style.transform=''}
-      box.append(c)});
-    $('#empty').hidden=list.length>0;$('#moreCards').hidden=list.length<=shownN;
-  }
-  $('#q').oninput=()=>{shownN=18;drawCards()};
-  $('#early').onclick=e=>{onlyEarly=!onlyEarly;e.target.classList.toggle('act',onlyEarly);e.target.setAttribute('aria-pressed',onlyEarly);shownN=18;drawCards()};
-  $('#moreCards').onclick=()=>{shownN+=18;drawCards()};drawCards();
-
-  // ---- vanishing act
+  // ---------- obituaries ----------
   const h=d.history,last=h[h.length-1]||{};
-  [[t.closed_tracked,'jobs seen disappearing since we started tracking'],[last.new??0,'new postings in the latest snapshot'],[last.gone??0,'disappeared in the latest snapshot']].forEach(([v,label])=>{const s=el('div',undefined,'stat');s.append(el('b',fmt(v)),el('span',label));$('#van').append(s)});
-  if(h.length<2){$('#trend').append(el('p','The trend line appears once there are a few days of snapshots.','lede'))}
+  [[t.closed_tracked,'ads that vanished since we started counting'],[last.new??0,'new ads in the latest snapshot'],[last.gone??0,'ads that disappeared in the latest snapshot']].forEach(([v,label])=>{const s=el('div',undefined,'tomb');s.append(el('b',fmt(v)),el('span',label));$('#rip').append(s)});
+  if(h.length<2)$('#trend').append(el('p','The trend line appears once there are a few days of snapshots.','fine'));
   else{
-    const Wd=760,Hd=200,P=26,vals=h.map(x=>x.open),mx=Math.max(...vals),mn=Math.min(...vals),rng=(mx-mn)||1;
-    const X=i=>P+i*(Wd-2*P)/(h.length-1),Y=v=>Hd-P-(v-mn)/rng*(Hd-2*P);
+    const Wd=760,Hd=200,P=26,vals=h.map(x=>x.open),mx=Math.max(...vals),mn=Math.min(...vals),rng=(mx-mn)||1,X=i=>P+i*(Wd-2*P)/(h.length-1),Y=v=>Hd-P-(v-mn)/rng*(Hd-2*P);
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${Wd} ${Hd}`);svg.setAttribute('class','trend');svg.setAttribute('role','img');svg.setAttribute('aria-label','Open jobs over time');
-    const pts=h.map((x,i)=>X(i)+','+Y(x.open)).join(' ');
-    const area=document.createElementNS(ns,'polygon');area.setAttribute('points',`${X(0)},${Hd-P} ${pts} ${X(h.length-1)},${Hd-P}`);area.setAttribute('fill','rgba(255,92,154,.12)');
-    const line=document.createElementNS(ns,'polyline');line.setAttribute('points',pts);line.setAttribute('fill','none');line.setAttribute('stroke','#ff5c9a');line.setAttribute('stroke-width','3');
-    svg.append(area,line);h.forEach((x,i)=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',X(i));c.setAttribute('cy',Y(x.open));c.setAttribute('r',4);c.setAttribute('fill','#ff5c9a');const tt=document.createElementNS(ns,'title');tt.textContent=`${x.date}: ${x.open} open`;c.append(tt);svg.append(c)});
-    $('#trend').append(svg);
+    const pts=h.map((x,i)=>X(i)+','+Y(x.open)).join(' '),mk=(tag,a)=>{const n=document.createElementNS(ns,tag);for(const k in a)n.setAttribute(k,a[k]);return n};
+    svg.append(mk('polygon',{points:`${X(0)},${Hd-P} ${pts} ${X(h.length-1)},${Hd-P}`,fill:'rgba(211,40,30,.15)'}),mk('polyline',{points:pts,fill:'none',stroke:'#d3281e','stroke-width':3}));
+    h.forEach((x,i)=>{const c=mk('circle',{cx:X(i),cy:Y(x.open),r:4.5,fill:'#15120e'});const tt=document.createElementNS(ns,'title');tt.textContent=`${x.date}: ${x.open} open`;c.append(tt);svg.append(c)});$('#trend').append(svg);
   }
 
-  // ---- reveal on scroll
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');if(e.target.id==='rows'||e.target.contains(rowsBox))$$('#rows .fill').forEach(f=>f.style.width=f.dataset.w);io.unobserve(e.target)}}),{threshold:.12});
-  $$('.reveal').forEach(n=>io.observe(n));
-  const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){$$('#rows .fill').forEach(f=>f.style.width=f.dataset.w)}}),{threshold:.1});rio.observe(rowsBox);
+  // ---------- reveal on scroll ----------
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});$$('.reveal').forEach(n=>io.observe(n));
+  new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('#rows .fill').forEach(f=>f.style.width=f.dataset.w)}),{threshold:.1}).observe(rowsBox);
   readScroll();
 }
 </script>
