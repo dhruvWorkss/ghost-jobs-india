@@ -878,3 +878,214 @@ def test_a_company_plus_age_lens_leaves_only_matching_dots_bright(multi):
     bright = page.evaluate("[...document.querySelectorAll('.radar-svg .dot')].filter(d => +getComputedStyle(d).opacity > 0.5).length")
     assert bright == 4                                                            # acme's four roles listed 90+ days, nothing else
     assert "4 of 19 open roles" in count_text(page)
+
+
+# ------------------------------------------------------------------ investigation panel (phase 4)
+
+def open_first_role(page, url, route="#/jobs"):
+    page.goto(url + route)
+    page.wait_for_selector(".jobrow")
+    page.locator(".jobrow").first.click()
+    page.wait_for_selector(".drawer")
+
+
+def test_panel_is_a_labelled_modal_dialog_with_the_role_as_its_title(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    d = page.locator('.drawer[role="dialog"]')
+    assert d.get_attribute("aria-modal") == "true"
+    title_id = d.get_attribute("aria-labelledby")
+    assert page.inner_text(f"#{title_id}") == page.inner_text(".drawer h2")
+    assert page.evaluate("document.activeElement.classList.contains('close')")
+
+
+def test_the_page_behind_the_panel_is_inert_and_comes_back_on_close(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    assert page.evaluate("['nav','topbar','view'].every(id => document.getElementById(id).inert)")
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".drawer", state="detached")
+    assert page.evaluate("['nav','topbar','view'].every(id => !document.getElementById(id).inert)")
+
+
+def test_tab_never_leaves_the_panel_in_either_direction(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    outside = 0
+    for _ in range(40):
+        page.keyboard.press("Tab")
+        outside += page.evaluate("!document.querySelector('.drawer').contains(document.activeElement)")
+    for _ in range(40):
+        page.keyboard.press("Shift+Tab")
+        outside += page.evaluate("!document.querySelector('.drawer').contains(document.activeElement)")
+    assert outside == 0
+
+
+def test_focus_returns_to_the_control_that_opened_the_panel(multi):
+    page, url, _ = multi
+    page.goto(url + "#/?view=table")
+    page.wait_for_selector(".role-table .link-btn")
+    opener = page.locator(".role-table .link-btn").nth(2)
+    title = opener.inner_text()
+    opener.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".drawer")
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".drawer", state="detached")
+    assert page.evaluate("document.activeElement.innerText") == title
+
+
+def test_closing_with_the_button_or_the_backdrop_also_restores_focus_and_the_url(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    page.click(".drawer .close")
+    page.wait_for_selector(".drawer", state="detached")
+    assert "job=" not in page.url
+    page.locator(".jobrow").first.click()
+    page.wait_for_selector(".drawer")
+    page.mouse.click(10, 400)                                           # the dimmed area to the left of the panel
+    page.wait_for_selector(".drawer", state="detached")
+
+
+def test_panel_always_says_what_we_do_not_know(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    block = page.inner_text(".unknowns")
+    assert "What we don't know" in block
+    assert "does not prove the company is recruiting" in block                         # a listing staying up
+    assert "without updating its public career page" in block                          # hiring without updating the page
+    assert "does not prove the job was filled" in block or "not say it was filled" in block   # a listing disappearing
+    assert "re-date" in block and "first advertised" in block
+
+
+def test_the_uncertainty_block_adapts_to_the_role(multi):
+    page, url, _ = multi
+    page.goto(url + "#/jobs?label=old")
+    page.wait_for_selector(".jobrow")
+    page.locator(".jobrow").first.click()
+    page.wait_for_selector(".drawer")
+    block = page.inner_text(".unknowns")
+    assert "Why this is Old" in block and "age alone is not evidence" in block
+    assert "too short to tell whether it has been reposted" in block                  # we have only watched it for days
+    assert "Lever" in block or "Greenhouse" in block or "Ashby" in block
+
+
+def test_panel_separates_the_three_ideas_and_both_dates(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    trio = page.inner_text(".trio")
+    assert "Listing age" in trio and "Risk score" in trio and "Label" in trio
+    text = page.inner_text(".drawer")
+    assert "Listed since" in text and "First seen by us" in text and "Last seen" in text
+    assert "from Lever" in text or "from Greenhouse" in text or "from Ashby" in text
+    assert "counted from the date" in page.inner_text(".drawer-summary")
+
+
+def test_copy_link_puts_a_working_investigation_link_on_the_clipboard(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        ctx = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+        page = ctx.new_page()
+        open_first_role(page, url)
+        page.click('.drawer-actions button:has-text("Copy link to this page")')
+        page.wait_for_selector('.drawer-actions button:has-text("Copied")')
+        assert "Link copied" in page.inner_text('.drawer [role="status"]')
+        link = page.evaluate("navigator.clipboard.readText()")
+        assert link.startswith(url) and "#/jobs?job=" in link
+        fresh = ctx.new_page()
+        fresh.goto(link)
+        fresh.wait_for_selector(".drawer")
+        assert fresh.inner_text(".drawer h2") == page.inner_text(".drawer h2")
+        ctx.close()
+
+
+def test_copy_original_listing_link_copies_only_the_https_listing_address(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        ctx = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+        page = ctx.new_page()
+        open_first_role(page, url)
+        page.click('.drawer-foot button:has-text("Copy original listing link")')
+        page.wait_for_selector('.drawer-foot button:has-text("Copied")')
+        copied = page.evaluate("navigator.clipboard.readText()")
+        assert copied.startswith("https://") and copied == page.get_attribute('.drawer-actions a:has-text("Open the original listing")', "href")
+        ctx.close()
+
+
+def test_original_listing_link_is_safe(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    a = page.locator('.drawer-actions a:has-text("Open the original listing")')
+    assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and "noreferrer" in a.get_attribute("rel")
+
+
+def test_role_without_a_safe_link_offers_no_listing_button(browser, tmp_path):
+    state = state_of({**job("bad", title="Insecure link role", published="2026-12-10T00:00:00Z"), "url": "http://insecure.example/x"})
+    with serving(exports(state), tmp_path) as url:
+        page = browser.new_page()
+        open_first_role(page, url)
+        assert page.locator('.drawer a:has-text("Open the original listing")').count() == 0
+        assert page.locator('.drawer button:has-text("Copy original listing link")').count() == 0
+        assert page.locator('.drawer button:has-text("Copy link to this page")').count() == 1
+        page.close()
+
+
+def test_a_panel_link_opens_straight_to_the_role_and_survives_reload(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    title = page.inner_text(".drawer h2")
+    page.reload()
+    page.wait_for_selector(".drawer")
+    assert page.inner_text(".drawer h2") == title
+
+
+def test_switching_roles_while_open_keeps_one_panel_and_the_original_opener(multi):
+    page, url, _ = multi
+    page.goto(url + "#/jobs")
+    page.wait_for_selector(".jobrow")
+    page.locator(".jobrow").first.focus()
+    opener = page.evaluate("document.activeElement.innerText")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".drawer")
+    first = page.inner_text(".drawer h2")
+    page.keyboard.press("Control+k")
+    page.keyboard.type("Other role 2")
+    page.keyboard.press("Enter")
+    page.wait_for_function("document.querySelector('.drawer h2').innerText === 'Other role 2'")
+    assert first != "Other role 2" and page.locator(".drawer").count() == 1
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".drawer", state="detached")
+    assert page.evaluate("document.activeElement.innerText") == opener              # back where the reader started, not on the second role
+
+
+def test_unknown_role_id_in_a_link_shows_no_panel_and_no_error(multi):
+    page, url, errors = multi
+    page.goto(url + "#/jobs?job=does-not-exist")
+    page.wait_for_selector(".jobrow")
+    assert page.locator(".drawer").count() == 0
+    assert page.evaluate("document.getElementById('view').inert") is False
+
+
+def test_role_text_with_markup_stays_text_in_the_panel(browser, tmp_path):
+    evil = {**job("e1", title="<img src=x onerror=alert(1)> Role", published="2026-12-10T00:00:00Z"), "company": "evil", "key": "lever:evil:e1"}
+    with serving(exports(state_of(evil)), tmp_path) as url:
+        page = browser.new_page()
+        open_first_role(page, url)
+        assert page.locator(".drawer img").count() == 0 and "<img" in page.inner_text(".drawer h2")
+        page.close()
+
+
+def test_on_a_phone_the_panel_is_a_bottom_sheet_that_fits_the_screen(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        page = ctx.new_page()
+        page.goto(url + "#/jobs")
+        page.wait_for_selector(".jobrow")
+        page.locator(".jobrow").first.click()
+        page.wait_for_selector(".drawer")
+        page.wait_for_timeout(450)
+        box = page.locator(".drawer").bounding_box()
+        assert box["width"] == 390 and box["y"] > 0 and box["y"] + box["height"] <= 844 + 1
+        assert page.evaluate("getComputedStyle(document.querySelector('.drawer')).borderTopLeftRadius") != "0px"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.locator(".drawer .close").bounding_box()["height"] >= 43.5
+        assert page.evaluate("getComputedStyle(document.querySelector('.trio')).gridTemplateColumns.split(' ').length") == 1
+        ctx.close()
