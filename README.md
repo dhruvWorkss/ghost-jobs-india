@@ -67,6 +67,19 @@ pip install -r requirements-dev.txt
 python -m ghostjobs.export --data data --out site/data --require-fresh
 ```
 
+## The new frontend (preview)
+
+`web/` is a dependency-free frontend (HTML, CSS and ES modules, with ECharts vendored in `web/vendor/`). It reads only the versioned files in `site/data/` and is **not deployed yet**: the live site is still `site/index.html`. To preview it:
+
+```bash
+python -m ghostjobs.export --data data --out site/data     # build the data files first
+python scripts/serve_web.py                                # then open http://127.0.0.1:8123/
+pip install playwright && playwright install chromium
+python -m pytest tests/e2e -q                              # browser tests (skipped if Playwright is missing)
+```
+
+Pages: Overview, Companies (list and detail side by side, full-screen detail on a phone), Roles (filters kept in the URL), and How it works. Press Ctrl+K for the command palette. Every dynamic value is inserted as text, never as HTML. Charts need ECharts (Apache 2.0, see the header of `web/vendor/echarts.min.js`).
+
 ## What this does not tell you
 
 - **It is a risk score, not proof.** Nobody outside a company can know if a role is real. A job that disappears may have been filled.

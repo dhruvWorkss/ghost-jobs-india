@@ -1,0 +1,15 @@
+/* Small-screen overrides. Loaded last so they win over component defaults. */
+/* ---- small screens ---- */
+@media (max-width: 700px) {
+  .grid.stats { grid-template-columns: repeat(2, 1fr); gap: var(--s3); }
+  .stat .v { font-size: 1.45rem; }
+  .card.flat { padding: var(--s3); }
+  .hero { padding: var(--s5) var(--s4); }
+  .hero p { font-size: var(--fs-md); }
+  .topbar .faint, .cmd-trigger .kbd { display: none; }
+  .cmd-trigger { min-width: 0; flex: 1; }
+  .topbar .grow { display: none; }
+  .toolbar .input { min-width: 0; flex: 1 1 140px; }
+  .drawer { padding: var(--s4); }
+  .def { grid-template-columns: 1fr; gap: 4px; }
+}

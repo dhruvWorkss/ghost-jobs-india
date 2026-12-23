@@ -1,0 +1,57 @@
+/* Design tokens. One place for colour, type, spacing and motion.
+   Direction: dark "market intelligence" dashboard with a subtle radar motif. Muted, not neon. */
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #101820;
+  --surface: #19232d;
+  --elevated: #222e39;
+  --line: #2c3a47;
+  --line-soft: #233039;
+
+  /* text */
+  --text: #e8edf0;
+  --muted: #94a2ac;
+  --faint: #6b7b87;
+
+  /* accents (muted) */
+  --teal: #72b6a8;
+  --peach: #d9a17e;
+  --rose: #c77e83;
+
+  /* meaning. Labels use hue AND a shape/word so colour is never the only cue. */
+  --c-new: var(--teal);
+  --c-recent: #8fa4b4;
+  --c-old: var(--peach);
+  --c-warn: var(--rose);
+
+  /* type */
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "SF Pro Display", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: clamp(1.9rem, 1.2rem + 2.4vw, 3rem);
+
+  /* space and shape */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+
+  /* motion: balanced. Short, purposeful, never looping on content. */
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --t-fast: 120ms;
+  --t-med: 220ms;
+  --t-slow: 420ms;
+
+  --nav-w: 232px;
+  --max: 1280px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-med: 0ms; --t-slow: 0ms; }
+}

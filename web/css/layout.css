@@ -1,0 +1,69 @@
+.app { display: grid; grid-template-columns: var(--nav-w) 1fr; min-height: 100vh; }
+
+/* ---- side navigation ---- */
+.nav {
+  position: sticky; top: 0; height: 100vh; padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5);
+  border-right: 1px solid var(--line-soft); background: linear-gradient(180deg, #121c25, var(--bg));
+}
+.brand { display: flex; align-items: center; gap: var(--s3); color: var(--text); }
+.brand:hover { text-decoration: none; }
+.brand-mark { width: 32px; height: 32px; flex: none; }
+.brand-name { font: 650 var(--fs-md)/1.1 var(--font-display); }
+.brand-sub { font-size: var(--fs-xs); color: var(--muted); }
+.nav-links { display: flex; flex-direction: column; gap: 2px; }
+.nav-links a {
+  display: flex; align-items: center; gap: var(--s3); padding: 9px 12px; border-radius: var(--r-md);
+  color: var(--muted); font-weight: 500; transition: background var(--t-fast), color var(--t-fast);
+}
+.nav-links a:hover { background: var(--surface); color: var(--text); text-decoration: none; }
+.nav-links a[aria-current="page"] { background: var(--elevated); color: var(--text); box-shadow: inset 2px 0 0 var(--teal); }
+.nav-foot { margin-top: auto; display: grid; gap: var(--s3); font-size: var(--fs-xs); color: var(--muted); }
+
+/* ---- main ---- */
+.main { min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s4); padding: var(--s3) var(--s6);
+  background: rgba(16, 24, 32, 0.86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line-soft);
+}
+.topbar .grow { flex: 1; }
+.page { max-width: var(--max); margin: 0 auto; padding: var(--s6); }
+.page.wide { max-width: none; padding: 0; }
+.page-head { display: grid; gap: var(--s2); margin-bottom: var(--s5); }
+.page-head h1 { font-size: var(--fs-xl); }
+
+.grid { display: grid; gap: var(--s4); }
+.grid.stats { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.grid.stats.six { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 700px) { .grid.stats.six { grid-template-columns: repeat(2, 1fr); } }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.section { margin-top: var(--s6); }
+.section > h2 { font-size: var(--fs-lg); margin-bottom: var(--s2); }
+.section > .lede { color: var(--muted); margin-bottom: var(--s4); max-width: 70ch; }
+
+/* ---- explorer: persistent list + detail ---- */
+.explorer { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; height: calc(100vh - 57px); }
+.explorer-list { border-right: 1px solid var(--line-soft); overflow: auto; display: flex; flex-direction: column; min-height: 0; }
+.explorer-tools { position: sticky; top: 0; background: var(--bg); padding: var(--s4); display: grid; gap: var(--s3); z-index: 2; border-bottom: 1px solid var(--line-soft); }
+.explorer-detail { overflow: auto; padding: var(--s6); min-width: 0; }
+.btn.back-btn { display: none; }
+
+/* ---- responsive ---- */
+@media (max-width: 960px) {
+  .app { grid-template-columns: 1fr; }
+  .nav {
+    position: fixed; z-index: 30; inset: auto 0 0 0; height: auto; flex-direction: row; padding: 6px 8px;
+    border-right: 0; border-top: 1px solid var(--line); background: rgba(16, 24, 32, 0.96); backdrop-filter: blur(10px);
+  }
+  .nav .brand, .nav-foot { display: none; }
+  .nav-links { flex-direction: row; width: 100%; justify-content: space-around; }
+  .nav-links a { flex-direction: column; gap: 2px; font-size: var(--fs-xs); padding: 6px 10px; }
+  .nav-links a[aria-current="page"] { box-shadow: inset 0 2px 0 var(--teal); }
+  .topbar { padding: var(--s3) var(--s4); }
+  .page { padding: var(--s4); padding-bottom: 96px; }
+  .explorer { grid-template-columns: 1fr; height: auto; min-height: calc(100vh - 57px); }
+  .explorer-list { border-right: 0; max-height: none; }
+  .explorer-detail { display: none; padding: var(--s4); padding-bottom: 96px; }
+  .explorer.show-detail .explorer-list { display: none; }
+  .explorer.show-detail .explorer-detail { display: block; position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow: auto; padding-top: 64px; }
+  .explorer.show-detail .btn.back-btn { display: inline-flex; position: fixed; top: 10px; left: 10px; z-index: 41; }
+}
