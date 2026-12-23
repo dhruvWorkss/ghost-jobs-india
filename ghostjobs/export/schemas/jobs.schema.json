@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jobs.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "company_id": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "greenhouse",
+              "lever",
+              "ashby"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "department": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^(https://.*)?$"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_seen": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "last_seen": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "age_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "early_career": {
+            "type": "boolean"
+          },
+          "source_status": {
+            "enum": [
+              "listed",
+              "unavailable_at_source"
+            ]
+          },
+          "label": {
+            "enum": [
+              "new",
+              "recent",
+              "old",
+              "may_not_be_hiring"
+            ]
+          },
+          "assessment": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "risk_level": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "signal_keys": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "evergreen_title",
+                    "reposted",
+                    "duplicate_listing",
+                    "reappeared"
+                  ]
+                }
+              },
+              "assessed_at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+              }
+            },
+            "required": [
+              "score",
+              "risk_level",
+              "reasons",
+              "signal_keys",
+              "assessed_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "company_id",
+          "company",
+          "source",
+          "title",
+          "locations",
+          "department",
+          "url",
+          "published_at",
+          "first_seen",
+          "last_seen",
+          "age_days",
+          "early_career",
+          "source_status",
+          "label",
+          "assessment"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "generated_at",
+    "jobs"
+  ],
+  "additionalProperties": false
+}
