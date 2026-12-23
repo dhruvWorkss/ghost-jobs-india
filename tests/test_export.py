@@ -55,7 +55,7 @@ def exports(state=None, history=None, scans=None, now=NOW):
 
 # ------------------------------------------------------------------ contract
 
-def test_all_four_exports_match_their_schemas():
+def test_all_exports_match_their_schemas():
     for name, payload in exports().items():
         validate(name, payload)
         assert payload["schema_version"] == 1 and payload["generated_at"] == NOW
@@ -90,9 +90,9 @@ def test_write_all_writes_nothing_if_any_file_is_invalid(tmp_path):
     assert not (tmp_path / "out").exists()
 
 
-def test_write_all_writes_four_json_files(tmp_path):
+def test_write_all_writes_every_json_file(tmp_path):
     paths = write_all(exports(), tmp_path / "out")
-    assert sorted(p.name for p in paths) == ["companies.json", "jobs.json", "summary.json", "trends.json"]
+    assert sorted(p.name for p in paths) == ["companies.json", "events.json", "jobs.json", "summary.json", "trends.json"]
     assert json.loads((tmp_path / "out" / "summary.json").read_text())["totals"]["open_jobs"] == 6
 
 

@@ -27,13 +27,14 @@ Daily data lives on a separate `data` branch, so this branch stays clean.
 
 ## Data contract (versioned exports)
 
-Besides the dashboard's `summary.json`, every run now writes four versioned files to `site/data/` for the next frontend. Each carries `schema_version` and `generated_at`, and is checked against a JSON Schema in `ghostjobs/export/schemas/` before anything is written.
+Besides the dashboard's `summary.json`, every run now writes five versioned files to `site/data/` for the next frontend. Each carries `schema_version` and `generated_at`, and is checked against a JSON Schema in `ghostjobs/export/schemas/` before anything is written.
 
 | File | Contents |
 |---|---|
 | `summary.json` | headline numbers, label and risk counts, age buckets, scan status and data freshness |
 | `companies.json` | one entry per company, with label counts and when it was last fetched successfully |
 | `jobs.json` | one entry per open job: age, label, risk assessment (score, level, reasons, timestamp), source status |
+| `events.json` | recent lifecycle events (first seen, title or location changed, reposted, unavailable at source, reappeared) and listings that recently became unavailable |
 | `trends.json` | a daily series built only from real scan history; marked `insufficient_history` until 7 days exist |
 
 **Three things are kept apart:** listing age, risk score, and the label a visitor reads (`ghostjobs/labels.py`).
@@ -56,6 +57,8 @@ A young listing is never "may not be hiring", whatever its score, and one weak s
 | Same title and place listed several times at once | +10 | weak | parallel listings |
 
 Weak signals count as independent only if they are in different families, so two variations of the same reposting behaviour count once. Every assessment in `jobs.json` lists each signal with its points, strength, family and plain-language evidence, plus the `weights_version` it was scored with. Weights live in `ghostjobs/scoring/config.py` and are hypotheses to be tuned against history and manual review, not validated predictors. The score is not the probability that a job is fake or inactive.
+
+**Job events.** `job_events.jsonl` is an append-only log with one line per change, written by the collector. Events from the very first scan are flagged `baseline` (they describe the starting inventory) and are never exported as news. Nothing is back-filled: jobs seen before the log existed simply start their timeline at `first_seen`. A job that stops appearing is `unavailable_at_source`, never "filled", because we cannot know why it went.
 
 **Scan log.** Each run appends one record to `scans.jsonl`: `success` (every company fetched), `partial` (some failed) or `failed` (none fetched; no job state changes). The export refuses to publish (`--require-fresh`, exit code 1, nothing written) if the latest scan failed or is older than 36 hours, so the deploy stops and the live site keeps its previous version with its own date. The first scan ever recorded is reported as `baseline_jobs`, not as newly published jobs.
 

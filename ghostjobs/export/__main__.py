@@ -12,6 +12,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .. import events as event_log
 from .. import scans as scan_log
 from .. import state as st
 from . import ExportError, build_all, write_all
@@ -40,7 +41,8 @@ def main(argv=None) -> int:
     if a.require_fresh and fresh["status"] in ("stale", "unknown"):
         print(f"REFUSING TO PUBLISH: data is {fresh['status']}. {fresh['reason']}", file=sys.stderr)
         return 1
-    payloads = build_all(st.load(data / "jobs.jsonl"), _history(data / "history.jsonl"), scans, now)
+    payloads = build_all(st.load(data / "jobs.jsonl"), _history(data / "history.jsonl"), scans, now,
+                         event_log.load(data / "job_events.jsonl"))
     try:
         written = write_all(payloads, Path(a.out))
     except ExportError as e:

@@ -33,7 +33,7 @@ def age_days(rec: dict, today: str) -> int:
     return (date.fromisoformat(today) - date.fromisoformat(start)).days
 
 
-def _group_key(rec: dict):
+def group_key(rec: dict):
     return rec["company"], norm_title(rec["title"]), tuple(sorted(rec.get("locations") or []))
 
 
@@ -50,14 +50,14 @@ def score_all(state: dict, today: str, config: ScoringConfig = DEFAULT) -> list[
     """
     groups = defaultdict(list)
     for rec in state.values():
-        groups[_group_key(rec)].append(rec)
+        groups[group_key(rec)].append(rec)
 
     out = []
     for rec in state.values():
         if rec["gone_on"] is not None:
             continue
         age = age_days(rec, today)
-        siblings = [r for r in groups[_group_key(rec)] if r["key"] != rec["key"]]
+        siblings = [r for r in groups[group_key(rec)] if r["key"] != rec["key"]]
         mine = _published(rec)
         closed_earlier = [r for r in siblings if r["gone_on"] is not None and _published(r) < mine]
         open_siblings = [r for r in siblings if r["gone_on"] is None]

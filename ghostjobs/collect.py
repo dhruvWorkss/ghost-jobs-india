@@ -8,6 +8,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import events as ev
 from . import scans
 from . import state as st
 from .providers import FetchError, fetch_company
@@ -33,8 +34,12 @@ def run(companies: list[dict], data_dir: Path, today: str, pause: float = 0.5, f
             failed.append({"company": ckey, "error": str(e)[:200]})
             per_company[ckey] = {"ok": False, "error": str(e)[:200]}
         time.sleep(pause)
-    counts = st.update(state, results, today)
+    baseline = not state                    # the very first scan lists everything as "first seen": mark those events
+    log = []
+    counts = st.update(state, results, today,
+                       emit=lambda t, key, detail: log.append(ev.make(t, key, today, started_at, started_at, detail, baseline)))
     st.save(data_dir / "jobs.jsonl", state)
+    ev.append_all(data_dir / "job_events.jsonl", log)
 
     open_now = sum(1 for r in state.values() if r["gone_on"] is None)
     scan = scans.make_record(started_at, now(), today, per_company, counts, open_now)

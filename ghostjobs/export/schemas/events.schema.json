@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "events.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "event_window_days",
+    "unavailable_window_days",
+    "events",
+    "unavailable"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "event_window_days": {
+      "type": "integer"
+    },
+    "unavailable_window_days": {
+      "type": "integer"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "type",
+          "date",
+          "at",
+          "detail"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "first_seen",
+              "title_changed",
+              "locations_changed",
+              "reposted",
+              "unavailable_at_source",
+              "reappeared"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+          },
+          "detail": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "unavailable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "company_id",
+          "company",
+          "title",
+          "locations",
+          "url",
+          "first_seen",
+          "last_seen",
+          "unavailable_since",
+          "listed_days",
+          "source_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "company_id": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^(https://.*)?$"
+          },
+          "first_seen": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "last_seen": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "unavailable_since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "listed_days": {
+            "type": "integer"
+          },
+          "source_status": {
+            "const": "unavailable_at_source"
+          }
+        }
+      }
+    }
+  }
+}

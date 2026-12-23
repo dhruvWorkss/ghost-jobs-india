@@ -105,6 +105,21 @@
                 "type": "null"
               }
             ]
+          },
+          "new_observed_last_7_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "reposted_jobs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unavailable_last_30_days": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -120,7 +135,10 @@
           "over_90_pct",
           "high_risk_jobs",
           "avg_score",
-          "last_verified_at"
+          "last_verified_at",
+          "new_observed_last_7_days",
+          "reposted_jobs",
+          "unavailable_last_30_days"
         ],
         "additionalProperties": false
       }

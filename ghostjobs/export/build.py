@@ -1,4 +1,4 @@
-"""Build the four versioned data files the new frontend will read.
+"""Build the five versioned data files the new frontend will read.
 
     summary.json    headline numbers, label counts, scan status and data freshness
     companies.json  one entry per company
@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from ..labels import LABEL_TEXT, LABELS, decide
 from ..model import is_early_career
-from ..scoring import score_all
+from ..scoring import age_days, score_all
 from ..summary import display_name
 
 SCHEMA_VERSION = 1
@@ -33,6 +33,10 @@ LABEL_DEFINITIONS = [
      "rule": "Listed 90 days or more ago, and shows one strong warning signal or at least two independent weaker ones. "
              "A hint, not proof."},
 ]
+
+
+EVENT_WINDOW_DAYS = 90
+UNAVAILABLE_WINDOW_DAYS = 30
 
 
 def _parse(ts: str) -> datetime:
@@ -132,12 +136,18 @@ def build_jobs(state: dict, now: str) -> dict:
     return {"schema_version": SCHEMA_VERSION, "generated_at": now, "jobs": _assess(state, now)}
 
 
-def build_companies(state: dict, scans: list[dict], now: str, jobs: list[dict] | None = None) -> dict:
+def build_companies(state: dict, scans: list[dict], now: str, jobs: list[dict] | None = None,
+                    baseline: str | None = None) -> dict:
     jobs = jobs if jobs is not None else _assess(state, now)
     by_company = defaultdict(list)
     for j in jobs:
         by_company[j["company_id"]].append(j)
     verified = _last_verified(scans)
+    today = date.fromisoformat(now[:10])
+    gone_recent = defaultdict(int)
+    for r in state.values():
+        if r["gone_on"] and today - date.fromisoformat(r["gone_on"]) <= timedelta(days=UNAVAILABLE_WINDOW_DAYS):
+            gone_recent[f"{r['source']}:{r['company']}"] += 1
     ids = set(by_company) | set(verified)
     if scans:
         ids |= set(scans[-1]["companies"])
@@ -156,6 +166,12 @@ def build_companies(state: dict, scans: list[dict], now: str, jobs: list[dict] |
             "high_risk_jobs": sum(j["assessment"]["risk_level"] == "high" for j in js),
             "avg_score": round(statistics.mean(j["assessment"]["score"] for j in js), 1) if js else None,
             "last_verified_at": verified.get(cid),
+            # Jobs first seen after the starting inventory and within 7 days. null when we cannot tell what the
+            # starting inventory was, because then "new" would be a guess.
+            "new_observed_last_7_days": None if baseline is None else sum(
+                1 for j in js if j["first_seen"] > baseline and today - date.fromisoformat(j["first_seen"]) <= timedelta(days=7)),
+            "reposted_jobs": sum(1 for j in js if "reposted" in j["assessment"]["signal_keys"]),
+            "unavailable_last_30_days": gone_recent.get(cid, 0),
         })
     return {"schema_version": SCHEMA_VERSION, "generated_at": now, "companies": out}
 
@@ -229,11 +245,39 @@ def build_trends(history: list[dict], now: str) -> dict:
     }
 
 
-def build_all(state: dict, history: list[dict], scans: list[dict], now: str) -> dict:
+def baseline_date(history: list[dict]) -> str | None:
+    """The date of the first usable scan: the starting inventory, not newly published jobs."""
+    rows = sorted((r for r in history if r.get("status", "success") != "failed"), key=lambda r: r["date"])
+    return rows[0]["date"] if rows else None
+
+
+def build_events(state: dict, events: list[dict], now: str) -> dict:
+    """Recent lifecycle events and recently unavailable listings. Never says a job was "filled"."""
+    today = date.fromisoformat(now[:10])
+    recent = [e for e in events if not e["baseline"] and today - date.fromisoformat(e["date"]) <= timedelta(days=EVENT_WINDOW_DAYS)]
+    recent.sort(key=lambda e: (e["at"], e["job_id"], e["type"]), reverse=True)
+    out_events = [{"job_id": e["job_id"], "type": e["type"], "date": e["date"], "at": e["at"], "detail": e["detail"]}
+                  for e in recent[:5000]]
+    unavailable = []
+    for r in state.values():
+        if r["gone_on"] and today - date.fromisoformat(r["gone_on"]) <= timedelta(days=UNAVAILABLE_WINDOW_DAYS):
+            unavailable.append({
+                "id": r["key"], "company_id": f"{r['source']}:{r['company']}", "company": display_name(r["company"]),
+                "title": r["title"], "locations": list(r.get("locations") or []),
+                "url": r["url"] if (r.get("url") or "").startswith("https://") else "",
+                "first_seen": r["first_seen"], "last_seen": r["last_seen"], "unavailable_since": r["gone_on"],
+                "listed_days": age_days(r, r["gone_on"]), "source_status": "unavailable_at_source"})
+    unavailable.sort(key=lambda u: (u["unavailable_since"], u["id"]), reverse=True)
+    return {"schema_version": SCHEMA_VERSION, "generated_at": now, "event_window_days": EVENT_WINDOW_DAYS,
+            "unavailable_window_days": UNAVAILABLE_WINDOW_DAYS, "events": out_events, "unavailable": unavailable}
+
+
+def build_all(state: dict, history: list[dict], scans: list[dict], now: str, events: list[dict] | None = None) -> dict:
     jobs = _assess(state, now)
     return {
         "summary": build_summary(state, scans, now, jobs),
-        "companies": build_companies(state, scans, now, jobs),
+        "companies": build_companies(state, scans, now, jobs, baseline_date(history)),
         "jobs": {"schema_version": SCHEMA_VERSION, "generated_at": now, "jobs": jobs},
         "trends": build_trends(history, now),
+        "events": build_events(state, events or [], now),
     }

@@ -9,7 +9,7 @@ from pathlib import Path
 from .build import SCHEMA_VERSION, build_all
 
 SCHEMA_DIR = Path(__file__).parent / "schemas"
-FILES = ("summary", "companies", "jobs", "trends")
+FILES = ("summary", "companies", "jobs", "trends", "events")
 
 
 class ExportError(Exception):
