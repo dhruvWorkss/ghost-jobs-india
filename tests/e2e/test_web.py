@@ -958,16 +958,27 @@ def test_panel_always_says_what_we_do_not_know(multi):
     assert "re-date" in block and "first advertised" in block
 
 
-def test_the_uncertainty_block_adapts_to_the_role(multi):
-    page, url, _ = multi
-    page.goto(url + "#/jobs?label=old")
-    page.wait_for_selector(".jobrow")
-    page.locator(".jobrow").first.click()
-    page.wait_for_selector(".drawer")
-    block = page.inner_text(".unknowns")
-    assert "Why this is Old" in block and "age alone is not evidence" in block
-    assert "too short to tell whether it has been reposted" in block                  # we have only watched it for days
-    assert "Lever" in block or "Greenhouse" in block or "Ashby" in block
+def test_the_uncertainty_block_adapts_to_how_long_we_have_watched_the_role(browser, tmp_path):
+    """The export clock is fixed at 2026-12-20, so first_seen decides how many days we have watched the role."""
+    watched_one_day = {**job("w1", title="Watched briefly", published="2026-01-01T00:00:00Z"), "first_seen": "2026-12-19"}
+    watched_long = {**job("w2", title="Watched long", published="2026-01-01T00:00:00Z"), "first_seen": "2026-12-01"}
+    with serving(exports(state_of(watched_one_day, watched_long)), tmp_path) as url:
+        page = browser.new_page()
+        page.goto(url + "#/jobs")
+        page.wait_for_selector(".jobrow")
+        page.locator(".jobrow:has-text('Watched briefly')").click()
+        page.wait_for_selector(".drawer")
+        short = page.inner_text(".unknowns")
+        assert "We first saw this role 1 day ago" in short and "too short to tell whether it has been reposted" in short
+        assert "Why this is Old" in short and "age alone is not evidence" in short
+        page.keyboard.press("Escape")
+        page.wait_for_selector(".drawer", state="detached")
+        page.locator(".jobrow:has-text('Watched long')").click()
+        page.wait_for_selector(".drawer")
+        long_ = page.inner_text(".unknowns")
+        assert "We have watched this role for 19 days" in long_ and "too short" not in long_
+        assert "Lever" in long_ or "Greenhouse" in long_ or "Ashby" in long_
+        page.close()
 
 
 def test_panel_separates_the_three_ideas_and_both_dates(multi):
