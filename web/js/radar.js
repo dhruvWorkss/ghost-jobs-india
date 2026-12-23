@@ -8,7 +8,7 @@ import { LABEL_TEXT, age, n, pct, place } from "./format.js";
 import { onDispose } from "./charts.js";
 
 const NS = "http://www.w3.org/2000/svg";
-export const GEOM = { C: 300, R: 262, MAX_AGE: 730, GUTTER: 8, FLOOR: 2.4 };
+export const GEOM = { C: 300, R: 244, MAX_AGE: 730, GUTTER: 8, FLOOR: 2.4, EDGE: 12 };
 const { C, R, MAX_AGE } = GEOM;
 export const RINGS = [[30, "30 days"], [90, "90 days"], [180, "6 months"], [365, "1 year"], [730, "2 years+"]];
 export const SHAPES = { new: "circle", recent: "square", old: "triangle", may_not_be_hiring: "diamond" };
@@ -97,10 +97,11 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
     let deg;
     if (sec) { const pad = Math.min(1.1, sec.width * 0.14); deg = sec.start + pad + hash(j.id) * Math.max(sec.width - 2 * pad, 0.01); }
     else deg = hash(j.id) * 360;
-    const r = Math.max(5, radius(j.age_days) + (hash(j.id + "r") - 0.5) * 6);
+    const over = j.age_days > MAX_AGE;           // older than the outermost ring: drawn just beyond it, never on it
+    const r = over ? R + GEOM.EDGE + hash(j.id + "r") * 12 : Math.max(5, radius(j.age_days) + (hash(j.id + "r") - 0.5) * 6);
     const [x, y] = toXY(deg, r);
     xs.push(x); ys.push(y);
-    return `<path class="dot" data-i="${i}" data-l="${j.label}" data-s="${SHAPES[j.label]}" data-c="${sec ? sec.i : -1}" d="${shapePath(j.label, x, y, size)}"/>`;
+    return `<path class="dot" data-i="${i}" data-l="${j.label}" data-s="${SHAPES[j.label]}" data-c="${sec ? sec.i : -1}"${over ? ' data-over="1"' : ""} d="${shapePath(j.label, x, y, size)}"/>`;
   }).join("");
 
   const sectorPaths = layout.sectors.map((s, i) => {
@@ -109,6 +110,7 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
   }).join("");
   const ticks = layout.sectors.map((s) => { const [a, b] = toXY(s.start, R), [c2, d] = toXY(s.start, R + 5); return `M${a.toFixed(1)} ${b.toFixed(1)}L${c2.toFixed(1)} ${d.toFixed(1)}`; }).join("");
 
+  const overflow = jobs.filter((j) => j.age_days > MAX_AGE).length;
   const r30 = radius(30), r90 = radius(90);
   const bands = `<circle class="band band-new" cx="${C}" cy="${C}" r="${r30.toFixed(1)}"/>
     <path class="band band-recent" fill-rule="evenodd" d="M${C - r90} ${C}a${r90} ${r90} 0 1 0 ${2 * r90} 0a${r90} ${r90} 0 1 0 ${-2 * r90} 0zM${C - r30} ${C}a${r30} ${r30} 0 1 1 ${2 * r30} 0a${r30} ${r30} 0 1 1 ${-2 * r30} 0z"/>
@@ -121,6 +123,7 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
     ${compact ? "" : bands}
     <g class="sectors">${sectorPaths}</g>
     <g class="rings">${rings}</g>
+    ${overflow ? `<circle class="ring edge" cx="${C}" cy="${C}" r="${R + GEOM.EDGE + 12 + 4}"/>` : ""}
     ${layout.sectors.length ? `<path class="ticks" d="${ticks}"/>` : ""}
     ${sweep ? `<g class="sweep"><path d="M${C} ${C}L${C} ${C - R}A${R} ${R} 0 0 0 ${wedgeEnd[0]} ${wedgeEnd[1]}Z" fill="url(#rsw${compact ? "c" : ""})"/><path d="M${C} ${C}L${C} ${C - R}" class="beam"/></g>` : ""}
     <g class="dots">${dotPaths}</g>`;
@@ -136,7 +139,7 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
     sectorEl.setAttribute("tabindex", i === 0 ? "0" : "-1");
     sectorEl.setAttribute("aria-selected", "false");
     sectorEl.setAttribute("aria-label", `${c?.name || s.id}, ${s.count} open role${s.count === 1 ? "" : "s"}`);
-    if (s.width >= 7 && c?.initials) { const [x, y] = toXY(s.mid, R + 15); rimLayer.append(el("text", { x: x.toFixed(1), y: y.toFixed(1), class: "rim-label", "text-anchor": "middle", "dominant-baseline": "middle" }, c.initials)); }
+    if (s.width >= 7 && c?.initials) { const [x, y] = toXY(s.mid, R + 36); rimLayer.append(el("text", { x: x.toFixed(1), y: y.toFixed(1), class: "rim-label", "text-anchor": "middle", "dominant-baseline": "middle" }, c.initials)); }
   });
   if (layout.sectors.length) {
     const g = svg.querySelector(".sectors");
@@ -149,9 +152,13 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
   RINGS.forEach(([d, text]) => {
     const major = d === 30 || d === 90;
     if (compact && !major) return;
-    scale.append(el("text", { x: C, y: (C - radius(d) - 4).toFixed(1), class: `ring-label${major ? " major" : ""}`, "text-anchor": "middle" }, text));
+    const label = d === MAX_AGE && overflow ? "2 years" : text;
+    scale.append(el("text", { x: C, y: (C - radius(d) - 4).toFixed(1), class: `ring-label${major ? " major" : ""}`, "text-anchor": "middle" }, label));
   });
+  if (overflow && !compact) scale.append(el("text", { x: C, y: (C - R - GEOM.EDGE - 22).toFixed(1), class: "ring-label overflow", "text-anchor": "middle" }, `Older than 2 years: ${overflow} role${overflow === 1 ? "" : "s"} outside the ring`));
   svg.append(scale);
+  const selLabel = el("text", { class: "sel-label", "aria-hidden": "true" });
+  svg.append(selLabel);
 
   svg.setAttribute("role", "img");
   if (!layout.sectors.length) svg.setAttribute("aria-label", `Age map of ${jobs.length} open roles. Distance from the centre is how long each has been listed.`);
@@ -177,6 +184,11 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
     }
     return best;
   }
+  function crowd(p, px, except) {
+    const r2 = (px * p.k) ** 2, out = [];
+    for (let i = 0; i < xs.length; i++) if (i !== except && alive(i) && (xs[i] - p.x) ** 2 + (ys[i] - p.y) ** 2 < r2) out.push(i);
+    return out;
+  }
   function sectorAt(p) {
     if (!layout.sectors.length) return -1;
     const dx = p.x - C, dy = p.y - C;
@@ -198,7 +210,11 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
     if (e.pointerType === "touch") return;
     const p = toSvg(e);
     const i = nearest(p, 9);
-    if (i >= 0) { tip.replaceChildren(...jobTip(jobs[i])); place2(tip, p, e); highlight(i); return; }
+    if (i >= 0) {
+      const near = crowd(p, 14, i);
+      tip.replaceChildren(...jobTip(jobs[i]), ...(near.length ? [h("div", { class: "crowd" }, `${near.length} more role${near.length === 1 ? "" : "s"} within a few pixels. Choose a label or a company to pull them apart.`)] : []));
+      place2(tip, p, e); highlight(i); return;
+    }
     highlight(null);
     const si = sectorAt(p);
     if (si >= 0) { const s = layout.sectors[si], c = byId.get(s.id); tip.replaceChildren(h("b", null, c?.name || s.id), h("div", { class: "muted" }, `${n(s.count)} open role${s.count === 1 ? "" : "s"}${c?.ranked ? ` · ${pct(c.over_90_pct)} listed 90+ days` : ""}`), h("div", { class: "faint" }, "Click to list its roles")); place2(tip, p, e); }
@@ -269,6 +285,13 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
       svg.dataset.company = si == null ? "" : String(si);
       dots.forEach((d) => d.classList.toggle("co-dim", si != null && +d.dataset.c !== si));
       sectorEls.forEach((s, i) => { const on = i === si; s.classList.toggle("sel", on); s.setAttribute("aria-selected", String(on)); });
+      selLabel.textContent = "";
+      if (si != null) {
+        const sec = layout.sectors[si], [x, y] = toXY(sec.mid, R + 56);
+        selLabel.setAttribute("x", x.toFixed(1)); selLabel.setAttribute("y", y.toFixed(1));
+        selLabel.setAttribute("text-anchor", sec.mid > 180 ? "end" : "start");
+        selLabel.textContent = `${byId.get(sec.id)?.name || sec.id} · ${sec.count}`;
+      }
       hidePin();
     },
     focusSector(id) { const i = sectorOf.get(id)?.i; if (i != null) { options.forEach((o, k) => o.setAttribute("tabindex", k === i ? "0" : "-1")); options[i].focus(); } },

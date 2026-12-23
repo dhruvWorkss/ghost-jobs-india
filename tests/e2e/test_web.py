@@ -218,7 +218,7 @@ def test_focusing_a_label_dims_the_radar_and_updates_the_bar(site):
     page.click('.legend-btn:has-text("Old")')
     assert page.get_attribute(".radar-svg", "data-focus") == "old"
     assert "Showing" in page.inner_text(".focusbar") and "See these roles" in page.inner_text(".focusbar")
-    page.click('.focusbar button:has-text("Clear focus")')
+    page.click('.focusbar button:has-text("Clear all")')
     assert page.get_attribute(".radar-svg", "data-focus") == ""
 
 
@@ -450,7 +450,7 @@ def test_thirty_and_ninety_day_rings_are_labelled_and_at_the_right_radius(multi)
     text = page.evaluate("[...document.querySelectorAll('.radar-svg .ring-label')].map(e => e.textContent)")
     assert "30 days" in text and "90 days" in text
     r = page.evaluate("[...document.querySelectorAll('.radar-svg .ring.major')].map(e => +e.getAttribute('r'))")
-    assert r == pytest.approx([262 * (30 / 730) ** 0.5, 262 * (90 / 730) ** 0.5], abs=0.2)
+    assert r == pytest.approx([244 * (30 / 730) ** 0.5, 244 * (90 / 730) ** 0.5], abs=0.2)
 
 
 def test_no_dot_has_its_own_animation(multi):
@@ -462,8 +462,8 @@ def test_company_picker_focuses_the_radar_and_the_whole_page(multi):
     page, _, _ = multi
     page.select_option(".company-pick select", "lever:other")
     assert page.locator(".radar-svg .dot.co-dim").count() == 13
-    assert "other" in page.inner_text(".focusbar").lower() and "6 roles" in page.inner_text(".focusbar")
-    page.click('.focusbar button:has-text("Clear focus")')
+    assert "other" in page.inner_text(".focusbar").lower() and "6 of 19 roles" in page.inner_text(".focusbar")
+    page.click('.focusbar button:has-text("Clear all")')
     assert page.locator(".radar-svg .dot.co-dim").count() == 0 and page.input_value(".company-pick select") == ""
 
 
@@ -532,7 +532,7 @@ def test_radar_sweep_pauses_when_scrolled_off_screen(multi):
 def test_labels_and_scale_text_never_leave_the_radar_unexplained(multi):
     page, _, _ = multi
     note = page.inner_text(".radar-note")
-    assert "square-root" in note and "30 days" in note and "90 days" in note and "New" in note and "Old" in note
+    assert "square root" in note and "times as far" in note and "30 days" in note and "90 days" in note and "New" in note and "Old" in note
     assert page.locator(".legend-btn").count() == 4
 
 
@@ -588,3 +588,70 @@ def test_company_text_with_markup_cannot_inject_into_the_radar(browser, tmp_path
         page.locator(".radar-svg .dot").first.dispatch_event("pointermove")
         assert page.locator("#view img").count() == 0
         page.close()
+
+
+def test_roles_older_than_two_years_are_drawn_outside_the_outer_ring_and_counted(browser, tmp_path):
+    jobs = [job("n1", title="Fresh", published="2026-12-10T00:00:00Z"), job("o1", title="Ancient A", published="2023-01-01T00:00:00Z"), job("o2", title="Ancient B", published="2022-06-01T00:00:00Z")]
+    with serving(exports(state_of(*jobs)), tmp_path) as url:
+        page = browser.new_page()
+        page.goto(url)
+        page.wait_for_selector(".radar-svg .dot", state="attached")
+        assert page.locator(".radar-svg .dot[data-over='1']").count() == 2
+        radii = page.evaluate("""[...document.querySelectorAll('.radar-svg .dot')].map(d => { const b = d.getBBox(); return [d.dataset.over === '1', Math.hypot(b.x + b.width/2 - 300, b.y + b.height/2 - 300)]; })""")
+        outer = 244
+        assert all(r > outer for over, r in radii if over) and all(r < outer for over, r in radii if not over)
+        assert "2 roles outside the ring" in page.evaluate("document.querySelector('.radar-svg .ring-label.overflow').textContent")
+        assert "just outside the outer ring" in page.inner_text(".radar-note")
+        page.close()
+
+
+def test_a_radar_without_ancient_roles_shows_no_overflow_marker(multi):
+    page, _, _ = multi
+    assert page.locator(".radar-svg .ring-label.overflow").count() == 0 and page.locator(".radar-svg .ring.edge").count() == 0
+
+
+def test_selection_is_visible_as_chips_a_rim_label_and_a_count_with_denominator(multi):
+    page, _, _ = multi
+    page.select_option(".company-pick select", "lever:other")
+    bar = page.inner_text(".focusbar")
+    assert "Other" in bar and "6 of 19 roles" in bar
+    assert "Other · 6" in page.evaluate("document.querySelector('.radar-svg .sel-label').textContent")
+    page.click('.legend-btn:has-text("Old")')
+    assert page.locator(".focusbar .filter-chip").count() == 2
+    page.click('.focusbar button[aria-label^="Remove the Other"]')
+    assert page.locator(".focusbar .filter-chip").count() == 1 and page.input_value(".company-pick select") == ""
+    assert page.evaluate("document.querySelector('.radar-svg .sel-label').textContent") == ""
+
+
+def test_hovering_a_crowded_spot_says_so(browser, tmp_path):
+    jobs = [job(f"c{i}", title=f"Crowd {i}", published="2026-12-20T00:00:00Z") for i in range(40)]
+    with serving(exports(state_of(*jobs)), tmp_path) as url:
+        page = browser.new_page(viewport={"width": 1366, "height": 900})
+        page.goto(url)
+        page.wait_for_selector(".radar-svg .dot", state="attached")
+        page.evaluate("document.querySelector('.radar-svg').scrollIntoView({block:'center'})")
+        box = page.locator(".radar-svg .dot").first.bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.wait_for_selector(".radar-tip:not([hidden])")
+        assert "Choose a label or a company" in page.inner_text(".radar-tip")
+        page.close()
+
+
+def test_no_page_or_state_ever_prints_null_undefined_or_object_text(multi):
+    """A guard for a bug class that bit twice: a missing optional element rendered as the word 'null'."""
+    page, url, _ = multi
+    def clean():
+        body = page.inner_text("body")
+        for bad in ("null", "undefined", "[object", "NaN"):
+            assert bad not in body, f"{bad!r} appeared on {page.url}"
+    for route in ("#/", "#/companies", "#/companies/lever%3Aacme", "#/jobs", "#/compare", "#/saved", "#/method"):
+        page.goto(url + route)
+        page.wait_for_selector("#view > *")
+        page.wait_for_timeout(250)
+        clean()
+    page.goto(url)
+    page.wait_for_selector(".radar-svg .dot", state="attached")
+    for step in (lambda: page.select_option(".company-pick select", "lever:other"), lambda: page.click('.legend-btn:has-text("Old")'),
+                 lambda: page.click("#tab-table"), lambda: page.click('.focusbar button:has-text("Clear all")'), lambda: page.click("#tab-radar")):
+        step()
+        clean()

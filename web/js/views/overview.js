@@ -5,7 +5,7 @@ import { go, href } from "../router.js";
 import { ageBars, labelColor, labelDonut, mount } from "../charts.js";
 import { chip, companyLink, empty, freshnessNotice, monogram, stat } from "../ui.js";
 import { openJob } from "../drawer.js";
-import { radar as makeRadar, RINGS } from "../radar.js";
+import { radar as makeRadar, radius } from "../radar.js";
 import { reveal, whenVisible } from "../fx.js";
 import { trendLines } from "../charts.js";
 
@@ -49,11 +49,14 @@ export function render(root) {
     if (!focus && !company) { focusBar.replaceChildren(h("span", { class: "muted" }, "Each shape is one open role. Each slice of the circle is one company, and a wider slice means more open roles. Pick a label or a company to focus everything on this page.")); return; }
     const c = company ? data.companyById.get(company) : null;
     const total = visible().length;
-    focusBar.replaceChildren(
-      h("span", null, "Showing ", focus ? chip(focus) : null, focus && c ? " at " : null, c ? h("b", null, c.name) : null, !c && focus ? " roles" : null, h("span", { class: "num muted" }, ` ${n(total)} role${total === 1 ? "" : "s"}`)),
+    focusBar.replaceChildren(...[
+      h("span", { class: "muted" }, "Showing"),
+      focus ? h("span", { class: "filter-chip" }, chip(focus), h("button", { type: "button", "aria-label": `Remove the ${LABEL_TEXT[focus]} label focus`, onclick: () => setFocus(null) }, "×")) : null,
+      c ? h("span", { class: "filter-chip" }, h("b", null, c.name), h("button", { type: "button", "aria-label": `Remove the ${c.name} company focus`, onclick: () => setCompany(null) }, "×")) : null,
+      h("span", { class: "num muted" }, `${n(total)} of ${n(data.jobs.length)} roles`),
       h("span", { class: "grow" }),
       h("a", { class: "btn primary", href: href("/jobs", { label: focus, company }) }, "See these roles ", icon("right", 14)),
-      h("button", { class: "btn ghost", type: "button", onclick: () => { setFocus(null); setCompany(null); } }, "Clear focus"));
+      h("button", { class: "btn ghost", type: "button", onclick: () => { setFocus(null); setCompany(null); } }, "Clear all")].filter(Boolean));
   }
   function refresh() {
     paintLegend(); paintBar(); paintNote();
@@ -82,10 +85,12 @@ export function render(root) {
     ...[["radar", "Radar"], ["table", "Table"]].map(([k, text]) => h("button", { type: "button", role: "tab", id: `tab-${k}`, class: "seg-btn", "aria-selected": String(k === view), "aria-controls": "radar-stage", onclick: () => setView(k) }, text)));
   const stage = h("div", { class: "radar-stage", id: "radar-stage", role: "tabpanel", "aria-labelledby": "tab-radar" }, R.el);
   const note = h("div", { class: "radar-note faint" });
+  const over = data.jobs.filter((j) => j.age_days > 730).length;
   function paintNote() {
     const L = R.layout;
     const parts = [];
-    parts.push(h("span", null, h("b", null, "Rings: "), "the inner ring is 30 days and the next is 90 days. Roles inside the inner ring are labelled New, and roles beyond the second ring are Old unless they are flagged. Further rings mark 6 months, 1 year and 2 years. Distance uses a square-root scale so the busy centre stays readable."));
+    const r30 = radius(30), r90 = radius(90);
+    parts.push(h("span", null, h("b", null, "Rings: "), `the inner ring is 30 days and the next is 90 days. Roles inside the inner ring are New and roles beyond the second ring are Old unless flagged. Further rings mark 6 months, 1 year and 2 years. Distance is not drawn to an even time scale: it grows with the square root of age, so the busy centre stays readable. That is why 90 days is three times as old as 30 days but only ${(r90 / r30).toFixed(1)} times as far from the centre.${over ? ` Roles older than 2 years (${over}) are drawn just outside the outer ring.` : ""}`));
     parts.push(h("span", null, h("b", null, "Slices: "), L.flooredCount
       ? `slice width is exactly proportional to open roles, except ${L.flooredCount} small compan${L.flooredCount === 1 ? "y" : "ies"} drawn at a minimum width of ${L.floor}° so ${L.flooredCount === 1 ? "it" : "they"} can be selected. Every other slice is shrunk by the same factor (${L.scale.toFixed(3)}), so they stay in true proportion to each other.`
       : "slice width is exactly proportional to each company's open roles."));

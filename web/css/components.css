@@ -221,6 +221,10 @@ select.input { appearance: none; padding-right: 30px;
 .radar-svg .band-old { fill: rgba(var(--amber-rgb), .035); }
 .radar-svg .ring { fill: none; stroke: var(--line); stroke-opacity: .9; stroke-dasharray: 2 5; }
 .radar-svg .ring.major { stroke-opacity: 1; stroke: var(--line-strong); stroke-dasharray: none; }
+.radar-svg .ring.edge { stroke: var(--amber); stroke-opacity: .35; stroke-dasharray: 1 4; }
+.radar-svg .ring-label.overflow { fill: var(--amber); font-weight: var(--fw-medium); }
+.radar-svg .sel-label { fill: var(--teal); font-size: 12px; font-weight: var(--fw-semibold); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; pointer-events: none; }
+.radar-tip .crowd { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); color: var(--faint); font-size: var(--fs-xs); }
 .radar-svg .ticks { stroke: var(--line-strong); stroke-width: 1; fill: none; }
 .radar-svg .sector { fill: transparent; stroke: none; cursor: pointer; transition: fill var(--t-fast); outline: none; }
 .radar-svg .sector.alt { fill: rgba(var(--teal-rgb), .02); }
