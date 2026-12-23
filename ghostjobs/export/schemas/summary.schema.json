@@ -338,6 +338,233 @@
         ],
         "additionalProperties": false
       }
+    },
+    "data_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "companies",
+        "scans_logged",
+        "latest_scan_status",
+        "last_complete_scan",
+        "last_usable_scan",
+        "observation"
+      ],
+      "properties": {
+        "companies": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tracked",
+            "checked_in_latest_scan",
+            "failed_in_latest_scan",
+            "failed_ids",
+            "never_verified"
+          ],
+          "properties": {
+            "tracked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "checked_in_latest_scan": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed_in_latest_scan": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "never_verified": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "scans_logged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latest_scan_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "success",
+                "partial",
+                "failed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_complete_scan": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "scan_id": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                },
+                "started_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                },
+                "finished_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                },
+                "status": {
+                  "enum": [
+                    "success",
+                    "partial",
+                    "failed"
+                  ]
+                },
+                "companies_total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "companies_ok": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "companies_failed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "failed_companies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "scan_id",
+                "started_at",
+                "finished_at",
+                "status",
+                "companies_total",
+                "companies_ok",
+                "companies_failed",
+                "failed_companies"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_usable_scan": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "scan_id": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                },
+                "started_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                },
+                "finished_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                },
+                "status": {
+                  "enum": [
+                    "success",
+                    "partial",
+                    "failed"
+                  ]
+                },
+                "companies_total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "companies_ok": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "companies_failed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "failed_companies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "scan_id",
+                "started_at",
+                "finished_at",
+                "status",
+                "companies_total",
+                "companies_ok",
+                "companies_failed",
+                "failed_companies"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "first_scan_at",
+            "observed_days",
+            "min_history_days",
+            "jobs_observed_long_enough",
+            "jobs_total"
+          ],
+          "properties": {
+            "first_scan_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "observed_days": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "min_history_days": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "jobs_observed_long_enough": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "jobs_total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
     }
   },
   "required": [

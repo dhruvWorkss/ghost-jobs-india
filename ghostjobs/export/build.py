@@ -178,6 +178,38 @@ def build_companies(state: dict, scans: list[dict], now: str, jobs: list[dict] |
 
 # ---------------------------------------------------------------- summary
 
+HISTORY_MIN_DAYS = 7      # a role counts as "observed long enough" once we have watched it for this many days
+
+
+def build_data_quality(state: dict, scans: list[dict], jobs: list[dict], now: str) -> dict:
+    """How much of the picture is real observation? Lets a reader tell a genuine change in job availability from a
+    problem in collecting the data. Purely descriptive: it changes no label or score."""
+    today = date.fromisoformat(now[:10])
+    latest = scans[-1] if scans else None
+    verified = _last_verified(scans)
+    ids = set(latest["companies"]) if latest else set()
+    ok_now = sorted(k for k, v in (latest["companies"] if latest else {}).items() if v["ok"])
+    failed_now = sorted(ids - set(ok_now))
+    usable = next((s for s in reversed(scans) if s["status"] in ("success", "partial")), None)
+    last_complete = next((s for s in reversed(scans) if s["status"] == "success"), None)
+    observed = sum(1 for j in jobs if (today - date.fromisoformat(j["first_seen"])).days >= HISTORY_MIN_DAYS)
+    return {
+        "companies": {
+            "tracked": len(ids), "checked_in_latest_scan": len(ok_now), "failed_in_latest_scan": len(failed_now),
+            "failed_ids": failed_now, "never_verified": sum(1 for c in ids if c not in verified),
+        },
+        "scans_logged": len(scans),
+        "latest_scan_status": latest["status"] if latest else None,
+        "last_complete_scan": _scan_brief(last_complete),            # every company fetched
+        "last_usable_scan": _scan_brief(usable),                    # complete or partial: the data shown comes from here
+        "observation": {
+            "first_scan_at": scans[0]["started_at"] if scans else None,
+            "observed_days": (today - date.fromisoformat(scans[0]["started_at"][:10])).days if scans else 0,
+            "min_history_days": HISTORY_MIN_DAYS,
+            "jobs_observed_long_enough": observed, "jobs_total": len(jobs),
+        },
+    }
+
 def build_summary(state: dict, scans: list[dict], now: str, jobs: list[dict] | None = None) -> dict:
     jobs = jobs if jobs is not None else _assess(state, now)
     ages = [j["age_days"] for j in jobs]
@@ -207,6 +239,7 @@ def build_summary(state: dict, scans: list[dict], now: str, jobs: list[dict] | N
         "label_definitions": LABEL_DEFINITIONS,
         "risk_level_counts": {lv: sum(j["assessment"]["risk_level"] == lv for j in jobs) for lv in ("low", "medium", "high")},
         "age_buckets": buckets,
+        "data_quality": build_data_quality(state, scans, jobs, now),
     }
 
 

@@ -278,3 +278,59 @@ def test_a_lone_duplicate_on_an_old_job_stays_old_in_the_export():
     jobs = build_jobs(state, NOW)["jobs"]
     assert {j["label"] for j in jobs} == {"old"} and {j["assessment"]["risk_level"] for j in jobs} == {"high"}
     validate("jobs", {"schema_version": 1, "generated_at": NOW, "jobs": jobs})
+
+
+# ------------------------------------------------------------------ data quality (additive summary field)
+
+def test_data_quality_counts_checked_failed_and_never_verified_companies():
+    scans = [scan("2026-12-18T08:00:00Z", companies={"lever:acme": {"ok": True, "fetched": 3}, "lever:other": {"ok": True, "fetched": 1}}),
+             scan("2026-12-20T08:00:00Z", status="partial", companies={"lever:acme": {"ok": True, "fetched": 3}, "lever:other": {"ok": False, "error": "x"}, "lever:new": {"ok": False, "error": "y"}})]
+    dq = build_summary(sample_state(), scans, NOW)["data_quality"]
+    assert dq["companies"] == {"tracked": 3, "checked_in_latest_scan": 1, "failed_in_latest_scan": 2,
+                               "failed_ids": ["lever:new", "lever:other"], "never_verified": 1}
+    assert dq["latest_scan_status"] == "partial" and dq["scans_logged"] == 2
+
+
+def test_last_complete_and_last_usable_scan_are_different_when_the_latest_was_partial():
+    scans = [scan("2026-12-18T08:00:00Z"),
+             scan("2026-12-20T08:00:00Z", status="partial", companies={"lever:acme": {"ok": True, "fetched": 1}, "lever:other": {"ok": False, "error": "x"}})]
+    dq = build_summary(sample_state(), scans, NOW)["data_quality"]
+    assert dq["last_complete_scan"]["scan_id"] == "2026-12-18T08:00:00Z"
+    assert dq["last_usable_scan"]["scan_id"] == "2026-12-20T08:00:00Z"
+
+
+def test_a_failed_latest_scan_has_no_usable_newer_data():
+    scans = [scan("2026-12-18T08:00:00Z"), scan("2026-12-20T08:00:00Z", status="failed", companies={"lever:acme": {"ok": False, "error": "x"}})]
+    dq = build_summary(sample_state(), scans, NOW)["data_quality"]
+    assert dq["latest_scan_status"] == "failed" and dq["last_usable_scan"]["scan_id"] == "2026-12-18T08:00:00Z"
+    assert dq["companies"]["checked_in_latest_scan"] == 0
+
+
+def test_observation_history_only_counts_roles_we_have_watched_for_seven_days():
+    old = job("1", published="2026-01-01T00:00:00Z"); old["first_seen"] = "2026-12-01"
+    fresh = job("2", published="2026-01-01T00:00:00Z"); fresh["first_seen"] = "2026-12-18"
+    scans = [scan("2026-12-01T08:00:00Z")]
+    obs = build_summary(state_of(old, fresh), scans, NOW)["data_quality"]["observation"]
+    assert obs["min_history_days"] == 7 and obs["jobs_total"] == 2 and obs["jobs_observed_long_enough"] == 1
+    assert obs["first_scan_at"] == "2026-12-01T08:00:00Z" and obs["observed_days"] == 19
+
+
+def test_data_quality_with_no_scans_is_empty_but_valid():
+    s = build_summary(sample_state(), [], NOW)
+    dq = s["data_quality"]
+    assert dq["scans_logged"] == 0 and dq["companies"]["tracked"] == 0 and dq["last_complete_scan"] is None
+    validate("summary", s)
+
+
+def test_data_quality_is_optional_so_older_summaries_still_validate():
+    s = build_summary(sample_state(), GOOD_SCANS, NOW)
+    s.pop("data_quality")
+    validate("summary", s)
+
+
+def test_data_quality_is_validated_against_the_schema():
+    s = build_summary(sample_state(), GOOD_SCANS, NOW)
+    validate("summary", s)
+    s["data_quality"]["observation"]["jobs_total"] = -1
+    with pytest.raises(ExportError):
+        validate("summary", s)
