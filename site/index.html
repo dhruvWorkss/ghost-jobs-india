@@ -74,6 +74,28 @@ h2.sec{font-size:clamp(2rem,5vw,3.6rem);letter-spacing:-.03em;line-height:1;marg
 svg.trend{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px}
 .honest{border-left:3px solid var(--mid);background:var(--panel);padding:14px 18px;border-radius:0 12px 12px 0;color:#c3cad8;max-width:70ch}
 footer{padding:6vh max(20px,6vw) 10vh;color:var(--mut);font-size:.85rem;text-align:center}
+.hi{font-size:1.35rem;font-weight:700;color:#fff!important;margin:18px 0 6px!important}
+.bust{font-weight:700;color:var(--ghost)!important}
+.imp{font:900 1.4rem/1.08 Impact,"Arial Black",system-ui,sans-serif;text-transform:uppercase;color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000;letter-spacing:.01em}
+.memes{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin-top:8px}
+.meme{border-radius:20px;padding:22px;border:1px solid var(--line);background:#11151d;min-height:270px;display:flex;flex-direction:column;justify-content:center;gap:10px;transition:transform .3s}
+.meme:hover{transform:rotate(-1.2deg) scale(1.02)}
+.meme .tiny{font-size:.78rem;color:var(--mut)}.meme .emo{font-size:3.4rem;line-height:1}
+.meme.nb{background:linear-gradient(160deg,#25122e,#0d1118)}.meme.fine{background:linear-gradient(160deg,#3a1708,#0d1118)}.meme.quiet{background:linear-gradient(160deg,#0f2a2a,#0d1118);text-align:center}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vs>div{border-radius:12px;padding:12px;font-size:.9rem}.vs .a{background:#173a2a}.vs .b{background:#3d1620}
+.vs b{display:block;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin-bottom:4px}
+.drake .rw{display:grid;grid-template-columns:84px 1fr;border-radius:12px;overflow:hidden;min-height:92px;margin-bottom:8px}
+.drake .ic{display:grid;place-items:center;font-size:2.5rem}.drake .no .ic{background:#b4232c}.drake .yes .ic{background:#1e8f5a}
+.drake .tx{background:#f3f3ee;color:#111;padding:12px;font-weight:700;display:flex;align-items:center;font-size:.92rem}
+.simday{font:900 3.4rem/1 Impact,"Arial Black",system-ui,sans-serif;color:#fff}.simcap{min-height:3em;color:#c3cad8}
+.deck{position:relative;max-width:390px;height:310px;margin:0 auto 18px;touch-action:pan-y}
+.sc{position:absolute;inset:0;border-radius:24px;background:linear-gradient(160deg,#1a2133,#0d1118);border:1px solid var(--line);padding:26px;display:flex;flex-direction:column;justify-content:center;cursor:grab;user-select:none;touch-action:pan-y}
+.sc h3{font-size:1.4rem;line-height:1.2;margin:0 0 8px}.sc .co{color:var(--mut)}
+.sc .stamp{position:absolute;top:18px;font:900 1.2rem Impact,"Arial Black",sans-serif;padding:2px 10px;border:3px solid;border-radius:8px;opacity:0;pointer-events:none}
+.sc .stamp.l{left:18px;color:#8b95a8;transform:rotate(-12deg)}.sc .stamp.r{right:18px;color:var(--fresh);transform:rotate(12deg)}
+.sw-actions{display:flex;gap:12px;justify-content:center;margin-bottom:14px}.sw-actions .chip{font-size:1rem;padding:11px 22px}
+.swmsg{text-align:center;min-height:3.2em;font-weight:700;max-width:46ch;margin:0 auto 10px}.swmsg.bad{color:var(--ancient)}.swmsg.good{color:var(--fresh)}.swmsg.meh{color:var(--mid)}
+.swscore{text-align:center;color:var(--mut);font-size:.88rem}
 @media(max-width:820px){
   .row{grid-template-columns:110px 1fr}.row .meta{grid-column:1/-1;text-align:left}
   .panel{top:auto;bottom:11vh;transform:none}.vignette{background:linear-gradient(0deg,var(--bg) 0,transparent 55%)}.legend{display:none}
@@ -92,9 +114,11 @@ footer{padding:6vh max(20px,6vw) 10vh;color:var(--mut);font-size:.85rem;text-ali
     <div class="vignette"></div>
 
     <div class="panel" data-i="0">
-      <p class="kicker">India · open tech jobs · live data</p>
+      <p class="kicker">torch uthao · India · live data</p>
       <h1 class="big title" id="title" aria-label="Ghost Jobs"></h1>
-      <p style="margin-top:22px"><span id="heroLine"></span> Every dot is one job. Scroll.</p>
+      <p class="hi">Bhai, ye job zinda hai ya bhoot? 👻</p>
+      <p><span id="heroLine"></span> Every dot is one job. Move your torch around: some of them are ghosts.</p>
+      <p class="bust" id="bust" aria-live="polite"></p>
     </div>
     <div class="panel" data-i="1">
       <p class="kicker">Chapter 1 · Age</p>
@@ -119,6 +143,27 @@ footer{padding:6vh max(20px,6vw) 10vh;color:var(--mut);font-size:.85rem;text-ali
     <div class="legend" id="legend"></div>
   </div>
 </div>
+
+<section class="s" id="memes">
+  <div class="ghostword" data-speed="0.1" aria-hidden="true">LOL</div>
+  <div class="inner">
+    <h2 class="sec reveal">The meme wall</h2>
+    <p class="lede reveal">Made fresh from today's numbers. The jokes are about the data, not about any one company.</p>
+    <div class="memes" id="memewall"></div>
+  </div>
+</section>
+
+<section class="s" id="swipe">
+  <div class="ghostword" data-speed="-0.1" aria-hidden="true">SWIPE</div>
+  <div class="inner">
+    <h2 class="sec reveal">Swipe or get ghosted</h2>
+    <p class="lede reveal">Real open jobs, details hidden. Apply or skip with a swipe, the arrow keys or the buttons. Then see which ones were ghosts.</p>
+    <div class="deck" id="deck"></div>
+    <div class="sw-actions"><button class="chip" id="swNo">⬅ Skip</button><button class="chip" id="swYes">Apply ➡</button></div>
+    <div class="swmsg" id="swmsg" aria-live="polite"></div>
+    <div class="swscore" id="swscore"></div>
+  </div>
+</section>
 
 <section class="s" id="league">
   <div class="ghostword" data-speed="-0.12" aria-hidden="true">STALE</div>
@@ -199,7 +244,13 @@ function init(d){
   dots.forEach((q,i)=>q.i=i);
   const C=$('#field'),ctx=C.getContext('2d');
   let W=0,H=0,DPR=1,layouts=null;
-  const mouse={x:-999,y:-999};
+  const mouse={x:-999,y:-999},auto={x:0,y:0};
+  const totalGhosts=dots.filter(q=>q.ghost).length;let busted=0;
+  function bustText(){$('#bust').textContent=busted>=totalGhosts?'All '+totalGhosts+' ghosts busted! Ab neeche scroll karo 😎':'👻 Ghosts busted: '+busted+' / '+totalGhosts+(busted?'':'  (hover over the faint white ghosts)')}
+  bustText();
+  function ghost(x,y,s,a){ctx.globalAlpha=Math.min(1,a);ctx.fillStyle='#ece8ff';ctx.beginPath();ctx.arc(x,y,s,Math.PI,0);ctx.lineTo(x+s,y+s*1.05);
+    for(let i=3;i>=0;i--){ctx.quadraticCurveTo(x+s*(i*.5-.25)*1,y+s*1.5,x+s*(i*.5-.5)*1,y+s*1.05)}ctx.closePath();ctx.fill();
+    ctx.fillStyle='#14102a';ctx.beginPath();ctx.arc(x-s*.35,y-s*.1,s*.17,0,6.283);ctx.arc(x+s*.35,y-s*.1,s*.17,0,6.283);ctx.fill();ctx.globalAlpha=1}
   C.parentElement.addEventListener('pointermove',e=>{const r=C.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top});
   C.parentElement.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-999});
 
@@ -256,6 +307,8 @@ function init(d){
     const earlyF=p<1?0:p<2?clamp(p-1):clamp(1-(p-2));         // early-career highlight rises in ch.2, fades into ch.3
     const ghostF=clamp(p-2);
     const hero=1-clamp(p*2);
+    auto.x=W*(.55+.28*Math.sin(tick*.5));auto.y=H*(.5+.3*Math.sin(tick*.37+1));
+    const torch=mouse.x>-900?mouse:auto;
     for(const q of dots){
       let [x,y]=pos(q,A,B,m);
       if(hero>0){x+=Math.sin(tick*.6+q.ph)*10*hero;y+=Math.cos(tick*.5+q.ph*1.3)*10*hero}
@@ -264,12 +317,20 @@ function init(d){
       let al=.9;
       if(earlyF>0)al*=lerp(1,q.early?1:.1,earlyF);
       if(ghostF>0)al*=lerp(1,q.ghost?1:.22,ghostF);
+      let lit=1;
+      if(hero>0){const ddx=x-torch.x,ddy=y-torch.y,k=clamp(1-Math.sqrt(ddx*ddx+ddy*ddy)/270);lit=.06+.94*k*k*(3-2*k);al*=lerp(1,lit,hero)}
+      if(q.ghost&&hero>.35&&!q.busted){                       // ghosts float in the dark; the torch reveals them
+        const gy=y+Math.sin(tick*2+q.ph)*5;
+        if(lit>.55&&mouse.x>-900&&Math.hypot(x-mouse.x,gy-mouse.y)<24){q.busted=true;q.bt=now;q.bx=x;q.by=gy;busted++;bustText()}
+        else{ghost(x,gy,12,Math.max(.05,al*lit+.04)*hero);continue}
+      }
       const r=(m>0||p>=1?layouts.sp*.4:2.1)*(1+(q.ghost?ghostF*.5:0)+(q.early?earlyF*.5:0));
       const col=ghostF>.02&&q.ghost?'#ff5c9a':BUCKETS[q.b][3];
       if(ghostF>.3&&q.ghost){ctx.globalAlpha=al*.16*ghostF;ctx.fillStyle='#ff5c9a';ctx.beginPath();ctx.arc(x,y,r*2.2,0,6.283);ctx.fill()}
       ctx.globalAlpha=al;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,Math.max(1.2,r),0,6.283);ctx.fill();
     }
-    ctx.globalAlpha=1;axes(A,B,m,ghostF);
+    for(const q of dots){if(q.bt&&now-q.bt<800){const k=(now-q.bt)/800;ctx.globalAlpha=1-k;ctx.strokeStyle='#ff5c9a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.bx,q.by,10+k*46,0,6.283);ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 14px system-ui';ctx.textAlign='center';ctx.fillText('BOO!',q.bx,q.by-14-k*26)}}
+    ctx.lineWidth=1;ctx.globalAlpha=1;axes(A,B,m,ghostF);
     if(!reduce&&p<.6)need=true;                                // keep drifting only near the top
   }
   function axes(A,B,m,ghostF){
@@ -294,6 +355,77 @@ function init(d){
     rows.forEach(([s,sp],k)=>{const row=$(s),half=row.scrollWidth/2||1;let x=((y*sp)%half);row.style.transform=`translate3d(${k===0?-Math.abs(x)-0:-half+Math.abs(x)%half}px,0,0)`});
   }
   let tickScroll=false;addEventListener('scroll',()=>{if(!tickScroll){tickScroll=true;requestAnimationFrame(()=>{tickScroll=false;readScroll()})}},{passive:true});
+
+  // ---- meme wall (text, CSS and emoji only; every number comes from today's data)
+  const maxAge=Math.max(...dots.map(q=>q.age)),earlyAges=dots.filter(q=>q.early).map(q=>q.age),maxEarly=earlyAges.length?Math.max(...earlyAges):0;
+  const oldestJob=[...d.top_jobs].sort((a,b)=>b.age_days-a.age_days)[0];
+  const card=(cls,...kids)=>{const c=el('div',undefined,'meme '+cls);kids.forEach(k=>c.append(k));return c};
+  const wall=$('#memewall');
+  wall.append(
+    card('nb',el('div','Nobody:','tiny'),el('div','Absolutely nobody:','tiny'),el('div','A job posting:','tiny'),el('div','*open for '+fmt(maxAge)+' days*','imp'),el('div','💀','emo')),
+    (()=>{const v=el('div',undefined,'vs'),a=el('div',undefined,'a'),b=el('div',undefined,'b');
+      a.append(el('b','Job description'),el('div','Fresher welcome. 0 to 1 year. Immediate joiner! 🏃'));
+      b.append(el('b','Reality'),el('div',`Entry-level roles open up to ${fmt(maxEarly)} days. Immediate joiner... of which decade? 🗓️`));
+      v.append(a,b);return card('',el('div','JD vs Reality','imp'),v,el('div',`${t.early_career_over_90_pct}% of entry-level roles have been open 90+ days.`,'tiny'))})(),
+    (()=>{const w=el('div',undefined,'drake');
+      const r1=el('div',undefined,'rw no'),r2=el('div',undefined,'rw yes');
+      r1.append(el('div','🙅','ic'),el('div',oldestJob?`Applying to "${oldestJob.title}" (open ${fmt(oldestJob.age_days)} days)`:'Applying to a job that is 800 days old','tx'));
+      r2.append(el('div','🙆','ic'),el('div','Checking Ghost Jobs India first','tx'));w.append(r1,r2);return card('',w)})(),
+    card('fine',el('div','🐶☕🔥','emo'),el('div','"This is fine."','imp'),el('div',`Me: 47 applications, 0 replies. ${t.over_90_pct}% of open jobs are older than 90 days, so, yeah.`,'tiny')),
+    card('quiet',el('div','🦗','emo'),el('div','Itna sannata kyun hai bhai?','imp'),el('div','Your inbox, 3 days after applying','tiny'))
+  );
+  // interactive: how it feels to wait for a reply (a joke, not a statistic)
+  const STAGES=[[0,'😀','You just applied. So excited!'],[3,'🙂','Recruiter is "busy".'],[7,'😐','Status: "under review".'],[21,'🥲','The role is "on hold".'],[45,'😶','Itna sannata kyun hai bhai?'],[90,'😵','Plot twist: it may never have been open.'],[180,'💀','You are now a ghost too.'],[365,'👻','A full year. You have been ghosted. Welcome.']];
+  const simEmo=el('div','😀','emo'),simDay=el('div','Day 0','simday'),simCap=el('div','Press the button. Fast-forward time.','simcap'),simBtn=el('button','Hit Apply 📨','chip');
+  let simT=null;
+  const paintSim=day=>{const st=[...STAGES].reverse().find(x=>day>=x[0]);simEmo.textContent=st[1];simCap.textContent=st[2];simDay.textContent='Day '+day};
+  simBtn.onclick=()=>{clearInterval(simT);let day=0;paintSim(0);simBtn.textContent='Waiting…';simT=setInterval(()=>{day=Math.min(365,day+4);paintSim(day);if(day>=365){clearInterval(simT);simBtn.textContent='Apply again 📨'}},90)};
+  wall.append(card('',el('div','Waiting for a reply','imp'),simEmo,simDay,simCap,simBtn));
+
+  // ---- swipe game
+  const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const kind=j=>j.score>=50?'ghost':j.score>=25?'sus':'alive';
+  const ghostsPool=d.top_jobs.filter(j=>j.score>=50),susPool=d.top_jobs.filter(j=>j.score>=25&&j.score<50),alivePool=d.fresh_jobs||[];
+  let deck=[],idx=0,game={applied:0,ghostApplied:0,dodged:0,total:0},locked=false;
+  function newDeck(){deck=shuffle([...shuffle(ghostsPool).slice(0,5),...shuffle(susPool).slice(0,2),...shuffle(alivePool).slice(0,5)]);idx=0;game={applied:0,ghostApplied:0,dodged:0,total:0};locked=false;showCard()}
+  function showCard(){
+    const box=$('#deck');box.replaceChildren();$('#swmsg').textContent='';$('#swmsg').className='swmsg';
+    if(idx>=deck.length){return finish()}
+    const j=deck[idx],c=el('div',undefined,'sc');
+    c.append(el('div','Job '+(idx+1)+' of '+deck.length,'tiny'),el('h3',j.title),el('div',(j.name||j.company)+(j.locations&&j.locations[0]?' · '+j.locations[0]:''),'co'),el('div','Age and risk: hidden. Trust your gut.','tiny'));
+    const sl=el('div','SKIP','stamp l'),sr=el('div','APPLY','stamp r');c.append(sl,sr);box.append(c);
+    let sx=null,dx=0;
+    c.onpointerdown=e=>{if(locked)return;sx=e.clientX;c.setPointerCapture(e.pointerId);c.style.transition='none'};
+    c.onpointermove=e=>{if(sx===null)return;dx=e.clientX-sx;c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;sl.style.opacity=clamp(-dx/90);sr.style.opacity=clamp(dx/90)};
+    c.onpointerup=()=>{if(sx===null)return;sx=null;c.style.transition='transform .25s';if(dx>90)choose(true);else if(dx<-90)choose(false);else{c.style.transform='';sl.style.opacity=sr.style.opacity=0}dx=0};
+  }
+  function choose(apply){
+    if(locked||idx>=deck.length)return;locked=true;const j=deck[idx],k=kind(j),msg=$('#swmsg'),c=$('#deck .sc');
+    if(c){c.style.transition='transform .3s,opacity .3s';c.style.transform=`translateX(${apply?420:-420}px) rotate(${apply?20:-20}deg)`;c.style.opacity=0}
+    game.total++;if(apply)game.applied++;
+    const a=j.age_days;let text,cls;
+    if(apply&&k==='ghost'){game.ghostApplied++;text=`Ghosted in advance 💀 Open ${fmt(a)} days. ${j.reasons&&j.reasons[1]?j.reasons[1]+'.':''}`;cls='bad'}
+    else if(apply&&k==='sus'){text=`Sus 🤨 open ${fmt(a)} days. Apply, but do not wait by the phone.`;cls='meh'}
+    else if(apply){text=`Looks alive 🙂 posted ${fmt(a)} days ago. Good pick.`;cls='good'}
+    else if(k==='ghost'){game.dodged++;text=`Dodged a bullet 🎯 It had been open ${fmt(a)} days.`;cls='good'}
+    else if(k==='sus'){text=`Fair skip 🤷 open ${fmt(a)} days.`;cls='meh'}
+    else{text=`Hmm, that one looked alive 🤔 (${fmt(a)} days old).`;cls='meh'}
+    msg.textContent=text;msg.className='swmsg '+cls;
+    $('#swscore').textContent=`Applied ${game.applied} · ghosts dodged ${game.dodged} · ghosts applied to ${game.ghostApplied}`;
+    setTimeout(()=>{idx++;locked=false;showCard()},1500);
+  }
+  function finish(){
+    const box=$('#deck');box.replaceChildren();const c=el('div',undefined,'sc');
+    const title=game.ghostApplied===0?'Ghost Hunter 🏆':game.ghostApplied<=2?'Rookie 🔦':'Bhai, tu to ghosted ho gaya 💀';
+    c.style.cursor='default';c.append(el('h3',title),el('div',`You applied to ${game.applied} of ${game.total} jobs. Ghosts dodged: ${game.dodged}. Ghosts you applied to: ${game.ghostApplied}.`,'co'));
+    const share=el('button','Copy my result','chip'),again=el('button','Play again','chip');share.style.margin=again.style.margin='14px 8px 0 0';
+    share.onclick=async()=>{const txt=`I scored "${title}" on Ghost Jobs India: dodged ${game.dodged} ghost jobs, applied to ${game.ghostApplied}. Try it: ${location.href.split('#')[0]}`;try{await navigator.clipboard.writeText(txt);share.textContent='Copied!'}catch{share.textContent='Copy failed'}};
+    again.onclick=newDeck;const row=el('div');row.append(share,again);c.append(row);box.append(c);
+    $('#swscore').textContent='';
+  }
+  $('#swNo').onclick=()=>choose(false);$('#swYes').onclick=()=>choose(true);
+  addEventListener('keydown',e=>{const r=$('#swipe').getBoundingClientRect();if(r.top>innerHeight*.6||r.bottom<innerHeight*.3)return;if(e.key==='ArrowRight'){e.preventDefault();choose(true)}else if(e.key==='ArrowLeft'){e.preventDefault();choose(false)}});
+  if(ghostsPool.length||alivePool.length)newDeck();else $('#deck').append(el('p','Not enough data to play yet.','lede'));
 
   // ---- league bars
   const L=d.league.map(c=>({...c,name:c.name||c.company}));let sortKey='avg_score',all=false;
