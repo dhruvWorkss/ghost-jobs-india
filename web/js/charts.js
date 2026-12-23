@@ -13,7 +13,10 @@ export function mount(el, buildOption, onClick) {
   return chart;
 }
 
-export function disposeAll() { live.forEach((c) => c.dispose()); live.clear(); }
+const cleanups = new Set();
+/** Register something to tear down when the page changes (observers, listeners). */
+export const onDispose = (fn) => cleanups.add(fn);
+export function disposeAll() { live.forEach((c) => c.dispose()); live.clear(); cleanups.forEach((fn) => fn()); cleanups.clear(); }
 window.addEventListener("resize", () => live.forEach((c) => c.resize()));
 
 const base = () => ({

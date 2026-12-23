@@ -217,7 +217,7 @@ def test_focusing_a_label_dims_the_radar_and_updates_the_bar(site):
     page, _, _ = site
     page.click('.legend-btn:has-text("Old")')
     assert page.get_attribute(".radar-svg", "data-focus") == "old"
-    assert "Focused on" in page.inner_text(".focusbar") and "See these roles" in page.inner_text(".focusbar")
+    assert "Showing" in page.inner_text(".focusbar") and "See these roles" in page.inner_text(".focusbar")
     page.click('.focusbar button:has-text("Clear focus")')
     assert page.get_attribute(".radar-svg", "data-focus") == ""
 
@@ -357,4 +357,234 @@ def test_style_guide_renders_every_swatch_without_errors(browser, tmp_path):
         page.wait_for_selector(".sw")
         assert page.locator(".sw").count() == 5 and page.locator(".chip").count() == 4
         assert errors == []
+        page.close()
+
+
+# ------------------------------------------------------------------ radar v2 (phase 2)
+
+def multi_state():
+    """acme 12 roles, other 6, tiny 1: enough to exercise proportional sectors and the minimum width."""
+    recs = [job(f"a{i}", title=f"Acme role {i}", published="2026-12-10T00:00:00Z" if i < 4 else ("2026-10-01T00:00:00Z" if i < 8 else "2026-01-01T00:00:00Z")) for i in range(12)]
+    recs += [{**job(f"o{i}", title=f"Other role {i}", published="2026-01-05T00:00:00Z"), "company": "other", "key": f"lever:other:o{i}"} for i in range(6)]
+    recs += [{**job("t0", title="Tiny role", published="2026-12-14T00:00:00Z"), "company": "tiny", "key": "lever:tiny:t0"}]
+    return state_of(*recs)
+
+
+@pytest.fixture()
+def multi(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        page = browser.new_page(viewport={"width": 1366, "height": 900})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        page.wait_for_selector(".radar-svg .dot", state="attached")
+        yield page, url, errors
+        assert errors == []
+        page.close()
+
+
+def layout(page, url, items, **opts):
+    return page.evaluate("""async ([url, items, opts]) => { const m = await import(url + 'js/radar.js'); return m.layoutSectors(items, opts); }""", [url, items, opts])
+
+
+def test_sector_widths_are_exactly_proportional_when_no_company_is_tiny(multi):
+    page, url, _ = multi
+    out = layout(page, url, [{"id": "a", "count": 300}, {"id": "b", "count": 200}, {"id": "c", "count": 100}])
+    w = {s["id"]: s["width"] for s in out["sectors"]}
+    assert out["flooredCount"] == 0 and out["scale"] == pytest.approx(1)
+    assert w["a"] / w["b"] == pytest.approx(1.5) and w["b"] / w["c"] == pytest.approx(2)
+    assert sum(w.values()) == pytest.approx(360 - out["gutter"])
+
+
+def test_a_tiny_company_gets_a_minimum_width_and_the_rest_stay_proportional(multi):
+    page, url, _ = multi
+    out = layout(page, url, [{"id": "a", "count": 600}, {"id": "b", "count": 300}, {"id": "tiny", "count": 1}])
+    by = {s["id"]: s for s in out["sectors"]}
+    assert by["tiny"]["floored"] and by["tiny"]["width"] == pytest.approx(out["floor"])
+    assert by["tiny"]["width"] > by["tiny"]["exactWidth"]                       # it really was widened
+    assert not by["a"]["floored"] and by["a"]["width"] / by["b"]["width"] == pytest.approx(2)   # others keep their exact ratio
+    assert sum(s["width"] for s in out["sectors"]) == pytest.approx(360 - out["gutter"])
+    assert out["flooredCount"] == 1 and out["scale"] < 1
+
+
+def test_sectors_never_overlap_and_cover_the_circle_in_order(multi):
+    page, url, _ = multi
+    out = layout(page, url, [{"id": str(i), "count": c} for i, c in enumerate([90, 40, 3, 1, 1, 1, 25, 7])])
+    sec = out["sectors"]
+    assert all(a["end"] == pytest.approx(b["start"]) for a, b in zip(sec, sec[1:]))
+    assert sec[0]["start"] > 0 and sec[-1]["end"] <= 360 + 1e-9
+
+
+def test_radar_draws_a_sector_per_company_and_says_when_one_was_widened(multi):
+    page, _, _ = multi
+    assert page.locator(".radar-svg .sector").count() == 3
+    assert page.locator(".radar-svg .dot").count() == 19
+    page.wait_for_selector(".radar-note")
+    text = page.inner_text(".radar-note")
+    assert "proportional" in text
+
+
+def test_every_dot_sits_inside_its_company_sector(multi):
+    page, _, _ = multi
+    bad = page.evaluate("""() => { const svg = document.querySelector('.radar-svg'); const out = [];
+      const secs = [...svg.querySelectorAll('.sector')];
+      svg.querySelectorAll('.dot').forEach(d => { const b = d.getBBox(); const x = b.x + b.width/2 - 300, y = b.y + b.height/2 - 300;
+        const deg = (Math.atan2(y, x) * 180 / Math.PI + 90 + 360) % 360; out.push([+d.dataset.c, deg]); }); return out; }""")
+    # each dot's angle must fall within one contiguous arc per sector index
+    arcs = {}
+    for c, deg in bad:
+        lo, hi = arcs.get(c, (999, -1))
+        arcs[c] = (min(lo, deg), max(hi, deg))
+    spans = sorted(arcs.values())
+    assert all(a[1] <= b[0] + 1e-6 for a, b in zip(spans, spans[1:]))
+
+
+def test_dots_use_four_distinct_shapes_for_the_four_labels(multi):
+    page, _, _ = multi
+    shapes = page.evaluate("""[...document.querySelectorAll('.radar-svg .dot')].reduce((m, d) => { (m[d.dataset.l] ||= []).push(d.dataset.s); return m; }, {})""")
+    assert {k: sorted(set(v)) for k, v in shapes.items()} == {"new": ["circle"], "recent": ["square"], "old": ["triangle"]}
+
+
+def test_thirty_and_ninety_day_rings_are_labelled_and_at_the_right_radius(multi):
+    page, url, _ = multi
+    text = page.evaluate("[...document.querySelectorAll('.radar-svg .ring-label')].map(e => e.textContent)")
+    assert "30 days" in text and "90 days" in text
+    r = page.evaluate("[...document.querySelectorAll('.radar-svg .ring.major')].map(e => +e.getAttribute('r'))")
+    assert r == pytest.approx([262 * (30 / 730) ** 0.5, 262 * (90 / 730) ** 0.5], abs=0.2)
+
+
+def test_no_dot_has_its_own_animation(multi):
+    page, _, _ = multi
+    assert page.evaluate("[...document.querySelectorAll('.radar-svg .dot')].filter(d => getComputedStyle(d).animationName !== 'none').length") == 0
+
+
+def test_company_picker_focuses_the_radar_and_the_whole_page(multi):
+    page, _, _ = multi
+    page.select_option(".company-pick select", "lever:other")
+    assert page.locator(".radar-svg .dot.co-dim").count() == 13
+    assert "other" in page.inner_text(".focusbar").lower() and "6 roles" in page.inner_text(".focusbar")
+    page.click('.focusbar button:has-text("Clear focus")')
+    assert page.locator(".radar-svg .dot.co-dim").count() == 0 and page.input_value(".company-pick select") == ""
+
+
+def test_clicking_a_sector_selects_that_company(multi):
+    page, _, _ = multi
+    page.locator(".radar-svg .sector").first.dispatch_event("click")
+    assert page.locator(".radar-svg .sector.sel").count() == 1
+    assert page.locator(".radar-svg .dot.co-dim").count() > 0
+
+
+def test_companies_are_reachable_and_selectable_with_the_keyboard_alone(multi):
+    page, _, _ = multi
+    page.locator(".radar-svg .sector").first.focus()
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate("document.activeElement.classList.contains('sector')") is True
+    assert "open role" in page.evaluate("document.activeElement.getAttribute('aria-label')")
+    page.keyboard.press("Enter")
+    assert page.locator(".radar-svg .sector.sel").count() == 1
+    assert page.evaluate("document.querySelector('.radar-svg .sector.sel').getAttribute('aria-selected')") == "true"
+    page.keyboard.press("Enter")                     # a second Enter clears it
+    assert page.locator(".radar-svg .sector.sel").count() == 0
+
+
+def test_table_view_lists_every_real_role_and_opens_each(multi):
+    page, _, _ = multi
+    page.click("#tab-table")
+    page.wait_for_selector(".role-table tbody tr")
+    assert page.locator(".role-table tbody tr").count() == 19
+    assert page.get_attribute("#tab-table", "aria-selected") == "true"
+    page.locator(".role-table .link-btn").first.click()
+    page.wait_for_selector(".drawer")
+
+
+def test_table_view_follows_the_label_and_company_focus(multi):
+    page, _, _ = multi
+    page.click("#tab-table")
+    page.select_option(".company-pick select", "lever:other")
+    assert page.locator(".role-table tbody tr").count() == 6
+    assert "null" not in page.inner_text("#radar-stage") and "undefined" not in page.inner_text("#radar-stage")
+    page.click('.legend-btn:has-text("Recent")')
+    assert page.locator(".role-table tbody tr").count() == 0 and "No roles match" in page.inner_text("#radar-stage")
+
+
+def test_table_view_pages_through_large_lists(browser, tmp_path):
+    jobs = [job(f"p{i}", title=f"Paged {i}", published="2026-06-01T00:00:00Z") for i in range(95)]
+    with serving(exports(state_of(*jobs)), tmp_path) as url:
+        page = browser.new_page()
+        page.goto(url)
+        page.click("#tab-table")
+        assert page.locator(".role-table tbody tr").count() == 40
+        page.click('button:has-text("Show 40 more")')
+        page.click('button:has-text("Show 15 more")')
+        assert page.locator(".role-table tbody tr").count() == 95
+        page.close()
+
+
+def test_radar_sweep_pauses_when_scrolled_off_screen(multi):
+    page, _, _ = multi
+    page.evaluate("document.querySelector('.radar-card').scrollIntoView({block:'center'})")
+    page.wait_for_function("!document.querySelector('.radar-wrap').classList.contains('paused')")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    page.wait_for_function("document.querySelector('.radar-wrap').classList.contains('paused')")
+    assert page.evaluate("getComputedStyle(document.querySelector('.radar-svg .sweep')).animationPlayState") == "paused"
+
+
+def test_labels_and_scale_text_never_leave_the_radar_unexplained(multi):
+    page, _, _ = multi
+    note = page.inner_text(".radar-note")
+    assert "square-root" in note and "30 days" in note and "90 days" in note and "New" in note and "Old" in note
+    assert page.locator(".legend-btn").count() == 4
+
+
+def test_phone_tap_opens_a_bottom_sheet_with_actions_instead_of_the_drawer(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        page = ctx.new_page()
+        page.goto(url)
+        page.wait_for_selector(".radar-svg .dot", state="attached")
+        page.evaluate("document.querySelector('.radar-svg').scrollIntoView({block:'center'})")
+        box = page.locator(".radar-svg .dot").first.bounding_box()
+        page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.wait_for_selector(".radar-pin:not([hidden])")
+        assert page.locator(".radar-pin button:has-text('Open role')").is_visible()
+        assert page.evaluate("getComputedStyle(document.querySelector('.radar-pin')).position") == "fixed"
+        page.wait_for_timeout(450)                       # let the slide-up finish
+        # it must really be on screen, above the bottom navigation, and its button must be the thing under the finger
+        ok = page.evaluate("""(() => { const b = document.querySelector('.radar-pin button').getBoundingClientRect();
+          const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return [b.bottom <= innerHeight, top.closest('.radar-pin') !== null]; })()""")
+        assert ok == [True, True]
+        assert page.locator(".drawer").count() == 0
+        page.click(".radar-pin button:has-text('Open role')")
+        page.wait_for_selector(".drawer")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        ctx.close()
+
+
+def test_phone_has_the_table_and_company_picker_as_alternatives(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        page = ctx.new_page()
+        page.goto(url)
+        page.click("#tab-table")
+        assert page.locator(".role-table tbody tr").count() == 19
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.evaluate("document.querySelector('.company-pick select').getBoundingClientRect().height") >= 43.5
+        ctx.close()
+
+
+def test_overview_leads_with_three_key_figures_then_the_radar(multi):
+    page, _, _ = multi
+    order = page.evaluate("[...document.querySelectorAll('.key-figures, .radar-card, .minor-figures')].map(e => e.className.split(' ').find(c => ['key-figures','radar-card','minor-figures'].includes(c)))")
+    assert order == ["key-figures", "radar-card", "minor-figures"]
+    assert page.locator(".key-figures .stat").count() == 3 and page.locator(".minor-figures .stat").count() == 3
+
+
+def test_company_text_with_markup_cannot_inject_into_the_radar(browser, tmp_path):
+    evil = [{**job("x1", title="<img src=x onerror=alert(1)>", published="2026-12-10T00:00:00Z"), "company": "evil", "key": "lever:evil:x1"}]
+    with serving(exports(state_of(*evil)), tmp_path) as url:
+        page = browser.new_page()
+        page.goto(url)
+        page.wait_for_selector(".radar-svg .dot", state="attached")
+        page.locator(".radar-svg .dot").first.dispatch_event("pointermove")
+        assert page.locator("#view img").count() == 0
         page.close()

@@ -36,6 +36,8 @@
   /* ---- brand ---- */
   --teal: #63d6c0;
   --teal-rgb: 99, 214, 192;
+  --blue-rgb: 110, 159, 255;
+  --amber-rgb: 233, 185, 120;
   --teal-hover: #7ae0cd;
   --on-teal: #06211c;         /* text on a teal fill */
   --accent: var(--teal);
@@ -76,6 +78,7 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
   --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
   --control-h: 40px;
+  --mobile-nav-h: calc(68px + env(safe-area-inset-bottom));
   --nav-w: 232px;
   --max: 1280px;
 

@@ -1,13 +1,15 @@
 import { h, icon } from "../dom.js";
-import { LABEL_TEXT, EVENT_TEXT, n, pct, dateText } from "../format.js";
+import { LABEL_TEXT, EVENT_TEXT, age, n, pct, dateText, place } from "../format.js";
 import { BUCKETS, data } from "../store.js";
 import { go, href } from "../router.js";
 import { ageBars, labelColor, labelDonut, mount } from "../charts.js";
 import { chip, companyLink, empty, freshnessNotice, monogram, stat } from "../ui.js";
 import { openJob } from "../drawer.js";
-import { radar as makeRadar } from "../radar.js";
+import { radar as makeRadar, RINGS } from "../radar.js";
 import { reveal, whenVisible } from "../fx.js";
 import { trendLines } from "../charts.js";
+
+const PAGE = 40;
 
 function heroRadar() {
   const ns = "http://www.w3.org/2000/svg";
@@ -27,10 +29,14 @@ function heroRadar() {
 export function render(root) {
   const s = data.summary, t = s.totals;
   let focus = null;                       // one label the whole page is currently focused on, or null
-  const R = makeRadar(data.jobs, { onOpen: (j) => openJob(j.id) });
+  let company = null;                     // one company the radar is focused on, or null
+  let view = "radar";                     // "radar" or "table": the same roles, two ways to read them
+  let shown = PAGE;
+  const R = makeRadar(data.jobs, { companies: data.companies, onOpen: (j) => openJob(j.id), onCompany: (id) => setCompany(company === id ? null : id) });
   let ageChart, donutChart;
 
-  const counts = () => BUCKETS.map((b) => ({ ...b, count: data.jobs.filter((j) => (!focus || j.label === focus) && b.test(j.age_days)).length }));
+  const visible = () => data.jobs.filter((j) => (!focus || j.label === focus) && (!company || j.company_id === company));
+  const counts = () => BUCKETS.map((b) => ({ ...b, count: data.jobs.filter((j) => (!focus || j.label === focus) && (!company || j.company_id === company) && b.test(j.age_days)).length }));
   const focusBar = h("div", { class: "focusbar", "aria-live": "polite" });
   const legend = h("div", { class: "legend", role: "group", "aria-label": "Focus the radar on a label" });
 
@@ -40,19 +46,70 @@ export function render(root) {
       onclick: () => setFocus(focus === k ? null : k) }, chip(k), h("span", { class: "num muted" }, n(s.label_counts[k])))));
   }
   function paintBar() {
-    if (!focus) { focusBar.replaceChildren(h("span", { class: "muted" }, "Each dot is one open role. Closer to the centre means newer. Hover a dot to see it, click to open it. Pick a label to focus everything on this page.")); return; }
-    const c = s.label_counts[focus];
-    focusBar.replaceChildren(h("span", null, "Focused on ", chip(focus), ` ${n(c)} roles`),
+    if (!focus && !company) { focusBar.replaceChildren(h("span", { class: "muted" }, "Each shape is one open role. Each slice of the circle is one company, and a wider slice means more open roles. Pick a label or a company to focus everything on this page.")); return; }
+    const c = company ? data.companyById.get(company) : null;
+    const total = visible().length;
+    focusBar.replaceChildren(
+      h("span", null, "Showing ", focus ? chip(focus) : null, focus && c ? " at " : null, c ? h("b", null, c.name) : null, !c && focus ? " roles" : null, h("span", { class: "num muted" }, ` ${n(total)} role${total === 1 ? "" : "s"}`)),
       h("span", { class: "grow" }),
-      h("a", { class: "btn primary", href: href("/jobs", { label: focus }) }, "See these roles ", icon("right", 14)),
-      h("button", { class: "btn ghost", type: "button", onclick: () => setFocus(null) }, "Clear focus"));
+      h("a", { class: "btn primary", href: href("/jobs", { label: focus, company }) }, "See these roles ", icon("right", 14)),
+      h("button", { class: "btn ghost", type: "button", onclick: () => { setFocus(null); setCompany(null); } }, "Clear focus"));
+  }
+  function refresh() {
+    paintLegend(); paintBar(); paintNote();
+    shown = PAGE;
+    if (view === "table") paintTable();
+  }
+  function setCompany(id) {
+    company = id || null;
+    R.setCompany(company);
+    companySelect.value = company || "";
+    ageChart?.setOption(ageBars(counts(), focus ? labelColor(focus) : null)(), true);
+    refresh();
   }
   function setFocus(label) {
     focus = label;
     R.setFocus(label);
-    paintLegend(); paintBar();
+    refresh();
     ageChart?.setOption(ageBars(counts(), label ? labelColor(label) : null)(), true);
     donutChart?.setOption(labelDonut(s.label_counts, LABEL_TEXT, label)(), true);
+  }
+
+  const companySelect = h("select", { class: "input", "aria-label": "Focus on one company", onchange: (e) => setCompany(e.target.value || null) },
+    h("option", { value: "" }, "All companies"),
+    ...[...R.layout.sectors].map((x) => ({ x, c: data.companyById.get(x.id) })).sort((a, b) => (a.c?.name || "").localeCompare(b.c?.name || "")).map(({ x, c }) => h("option", { value: x.id }, `${c?.name || x.id} (${x.count})`)));
+  const viewTabs = h("div", { class: "seg", role: "tablist", "aria-label": "How to read the roles" },
+    ...[["radar", "Radar"], ["table", "Table"]].map(([k, text]) => h("button", { type: "button", role: "tab", id: `tab-${k}`, class: "seg-btn", "aria-selected": String(k === view), "aria-controls": "radar-stage", onclick: () => setView(k) }, text)));
+  const stage = h("div", { class: "radar-stage", id: "radar-stage", role: "tabpanel", "aria-labelledby": "tab-radar" }, R.el);
+  const note = h("div", { class: "radar-note faint" });
+  function paintNote() {
+    const L = R.layout;
+    const parts = [];
+    parts.push(h("span", null, h("b", null, "Rings: "), "the inner ring is 30 days and the next is 90 days. Roles inside the inner ring are labelled New, and roles beyond the second ring are Old unless they are flagged. Further rings mark 6 months, 1 year and 2 years. Distance uses a square-root scale so the busy centre stays readable."));
+    parts.push(h("span", null, h("b", null, "Slices: "), L.flooredCount
+      ? `slice width is exactly proportional to open roles, except ${L.flooredCount} small compan${L.flooredCount === 1 ? "y" : "ies"} drawn at a minimum width of ${L.floor}° so ${L.flooredCount === 1 ? "it" : "they"} can be selected. Every other slice is shrunk by the same factor (${L.scale.toFixed(3)}), so they stay in true proportion to each other.`
+      : "slice width is exactly proportional to each company's open roles."));
+    note.replaceChildren(...parts.map((p) => h("p", null, p)));
+  }
+  function setView(k) {
+    view = k;
+    viewTabs.querySelectorAll("[role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.id === `tab-${k}`)));
+    stage.setAttribute("aria-labelledby", `tab-${k}`);
+    if (k === "radar") stage.replaceChildren(R.el);
+    else { shown = PAGE; paintTable(); }
+  }
+  function paintTable() {
+    const rows = visible().sort((a, b) => b.age_days - a.age_days);
+    const slice = rows.slice(0, shown);
+    stage.replaceChildren(...[
+      h("p", { class: "sub", "aria-live": "polite" }, `${n(rows.length)} role${rows.length === 1 ? "" : "s"}, longest listed first.`),
+      rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "table role-table" },
+        h("caption", { class: "sr-only" }, "Open roles matching the current focus"),
+        h("thead", null, h("tr", null, ["Role", "Company", "Label", "Listed"].map((x) => h("th", { scope: "col" }, x)))),
+        h("tbody", null, slice.map((j) => h("tr", null,
+          h("td", null, h("button", { class: "link-btn", type: "button", onclick: () => openJob(j.id) }, j.title), h("div", { class: "faint", style: "font-size:var(--fs-xs)" }, place(j.locations))),
+          h("td", null, j.company), h("td", null, chip(j.label)), h("td", { class: "num" }, age(j.age_days))))))) : empty("No roles match this focus", "Clear the focus to see every role."),
+      rows.length > shown ? h("button", { class: "btn", type: "button", onclick: () => { shown += PAGE; paintTable(); } }, `Show ${Math.min(PAGE, rows.length - shown)} more`) : null].filter(Boolean));
   }
 
   const wrap = h("div", { class: "page" });
@@ -68,20 +125,23 @@ export function render(root) {
         h("a", { class: "btn ghost", href: href("/companies") }, "Explore companies"),
         h("a", { class: "btn ghost", href: href("/method") }, "How it works"))),
 
-    h("div", { class: "grid stats six section" },
+    h("div", { class: "grid stats three section key-figures" },
       stat({ n: t.open_jobs }, "Open roles in India", "Listed on company pages today", "jobs"),
       stat({ n: t.median_age_days, suffix: " days" }, "Median listing age", "Half are older than this", "clock"),
-      stat({ n: t.over_90_pct, decimals: 1, suffix: "%" }, "Listed 90+ days", "Age alone is not proof", "alert"),
+      stat({ n: t.over_90_pct, decimals: 1, suffix: "%" }, "Listed 90+ days", "Age alone is not proof", "alert")),
+
+    h("section", { class: "section card sr radar-card", id: "radar" },
+      h("div", { class: "radar-head" }, h("div", null, h("h2", { style: "font-size:var(--fs-lg)" }, "Every open role on one radar"),
+        h("p", { class: "sub" }, `${n(data.jobs.length)} real roles from ${n(t.companies)} companies. Distance from the centre is how long a role has been listed.`)), legend),
+      h("div", { class: "radar-tools" }, viewTabs, h("label", { class: "company-pick" }, h("span", { class: "muted" }, "Company"), companySelect)),
+      focusBar,
+      stage,
+      note),
+
+    h("div", { class: "grid stats three section minor-figures" },
       stat({ n: t.early_career_open }, "Early-career roles", `${pct(t.early_career_over_90_pct)} listed 90+ days`, "company"),
       stat({ n: t.with_warning_signals }, "Show a warning signal", "Any strength, any age", "info"),
       stat({ n: t.unavailable_last_30_days }, "Stopped appearing, 30 days", "Not proof they were filled", "x")),
-
-    h("section", { class: "section card sr" },
-      h("div", { class: "radar-head" }, h("div", null, h("h2", { style: "font-size:var(--fs-lg)" }, "Every open role on one radar"),
-        h("p", { class: "sub" }, `${n(data.jobs.length)} real roles. Rings mark 30 days, 90 days, 6 months, 1 year and 2 years listed.`)), legend),
-      focusBar,
-      h("div", { class: "radar-stage" }, R.el),
-      h("p", { class: "faint", style: "font-size:12px;margin-top:8px" }, "The angle around the circle is only a spread to keep dots apart and means nothing. The brighter flashes are roles listed 180 days or more.")),
 
     h("div", { class: "grid two section" },
       h("section", { class: "card sr" }, h("h3", null, "How long roles have been listed"), h("p", { class: "sub" }, "Click a bar to see those roles. Follows the focus above."),
@@ -93,7 +153,7 @@ export function render(root) {
     h("section", { class: "section sr" }, h("h2", null, "Trends"), trends()));
 
   root.replaceChildren(wrap);
-  paintLegend(); paintBar();
+  paintLegend(); paintBar(); paintNote();
   reveal(wrap);
   const agePane = wrap.querySelector("#c-age"), donutPane = wrap.querySelector("#c-label");
   whenVisible(agePane, () => { ageChart = mount(agePane, ageBars(counts()), (p) => go("/jobs", { age: BUCKETS[p.dataIndex].key, label: focus })); });
