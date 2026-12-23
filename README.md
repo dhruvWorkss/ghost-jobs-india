@@ -4,7 +4,7 @@ Which companies leave India job postings open for months, or keep reposting the 
 
 Job seekers spend hours on postings that may never lead to a hire. This project watches public company job boards every day and scores each open India posting for **ghost risk**, then ranks companies and publishes a dashboard.
 
-**Dashboard:** updated daily on GitHub Pages (link in the repository sidebar).
+**Dashboard:** https://dhruvworkss.github.io/ghost-jobs-india/ , updated daily on GitHub Pages. It is a scroll story: every open job is one dot, and as you scroll the dots regroup into an age histogram, highlight entry-level roles, then spread into an age-versus-risk chart that isolates the likely ghosts. Plain HTML, canvas and JavaScript, no framework or server. It respects reduced-motion settings and works on a phone. Checked in headless Edge screenshots (desktop and phone width), not on real devices.
 
 ## How it works
 
