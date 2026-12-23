@@ -122,6 +122,58 @@
               "assessed_at": {
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+              },
+              "weights_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "signals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "family",
+                    "strength",
+                    "points",
+                    "evidence"
+                  ],
+                  "properties": {
+                    "key": {
+                      "enum": [
+                        "listing_age",
+                        "evergreen_title",
+                        "reposted",
+                        "duplicate_listing",
+                        "reappeared"
+                      ]
+                    },
+                    "family": {
+                      "enum": [
+                        "age",
+                        "wording",
+                        "repost_behavior",
+                        "parallel_listings"
+                      ]
+                    },
+                    "strength": {
+                      "enum": [
+                        "context",
+                        "strong",
+                        "weak"
+                      ]
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "evidence": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
               }
             },
             "required": [
@@ -129,9 +181,18 @@
               "risk_level",
               "reasons",
               "signal_keys",
-              "assessed_at"
+              "assessed_at",
+              "weights_version",
+              "signals"
             ],
             "additionalProperties": false
+          },
+          "label_basis": {
+            "enum": [
+              "age_only",
+              "strong_signal",
+              "independent_weak_signals"
+            ]
           }
         },
         "required": [
@@ -150,7 +211,8 @@
           "early_career",
           "source_status",
           "label",
-          "assessment"
+          "assessment",
+          "label_basis"
         ],
         "additionalProperties": false
       }

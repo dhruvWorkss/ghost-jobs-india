@@ -204,6 +204,10 @@
         "unavailable_last_30_days": {
           "type": "integer",
           "minimum": 0
+        },
+        "with_warning_signals": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -213,7 +217,8 @@
         "over_90_pct",
         "early_career_open",
         "early_career_over_90_pct",
-        "unavailable_last_30_days"
+        "unavailable_last_30_days",
+        "with_warning_signals"
       ],
       "additionalProperties": false
     },

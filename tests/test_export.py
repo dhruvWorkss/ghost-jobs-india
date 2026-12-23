@@ -105,7 +105,11 @@ def test_job_records_keep_age_risk_label_and_source_status_apart():
     assert old["age_days"] == 353 and old["label"] == "old" and old["assessment"]["risk_level"] == "medium"
     assert old["source_status"] == "listed" and old["assessment"]["assessed_at"] == NOW
     flagged = jobs["4"]
-    assert flagged["label"] == "may_not_be_hiring" and flagged["assessment"]["signal_keys"] == ["evergreen_title"]
+    assert flagged["label"] == "may_not_be_hiring" and flagged["label_basis"] == "strong_signal"
+    assert flagged["assessment"]["signal_keys"] == ["evergreen_title"]
+    assert [x["key"] for x in flagged["assessment"]["signals"]] == ["listing_age", "evergreen_title"]
+    assert all(x["evidence"] for x in flagged["assessment"]["signals"]) and flagged["assessment"]["weights_version"] == "rules-v1"
+    assert old["label_basis"] == "age_only"
     assert jobs["1"]["label"] == "new" and jobs["1"]["assessment"]["score"] == 0
 
 
@@ -121,6 +125,12 @@ def test_label_counts_add_up_to_open_jobs():
     assert sum(b["count"] for b in s["age_buckets"]) == 6
     assert sum(s["risk_level_counts"].values()) == 6
     assert [d["key"] for d in s["label_definitions"]] == ["new", "recent", "old", "may_not_be_hiring"]
+
+
+def test_warning_signal_count_is_separate_from_the_label_count():
+    s = build_summary(sample_state(), GOOD_SCANS, NOW)
+    assert s["totals"]["with_warning_signals"] == 1             # only the evergreen-title job has a non-age signal
+    assert s["label_counts"]["may_not_be_hiring"] == 1
 
 
 def test_unavailable_jobs_are_counted_but_never_called_filled():
@@ -260,3 +270,11 @@ def test_the_existing_dashboard_summary_is_unchanged():
     assert {"generated", "totals", "league", "top_jobs", "fresh_jobs", "dots", "history"} <= set(legacy)
     assert legacy["generated"] == "2026-12-20"
     assert {"open_jobs", "median_age_days", "high_risk", "early_career_open"} <= set(legacy["totals"])
+
+
+def test_a_lone_duplicate_on_an_old_job_stays_old_in_the_export():
+    state = state_of(job("1", title="Same Role", published="2026-01-01T00:00:00Z"),
+                     job("2", title="Same Role", published="2026-01-01T00:00:00Z"))
+    jobs = build_jobs(state, NOW)["jobs"]
+    assert {j["label"] for j in jobs} == {"old"} and {j["assessment"]["risk_level"] for j in jobs} == {"high"}
+    validate("jobs", {"schema_version": 1, "generated_at": NOW, "jobs": jobs})

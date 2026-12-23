@@ -12,7 +12,7 @@ import statistics
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
-from ..labels import LABEL_TEXT, LABELS, label_for
+from ..labels import LABEL_TEXT, LABELS, decide
 from ..model import is_early_career
 from ..scoring import score_all
 from ..summary import display_name
@@ -30,7 +30,8 @@ LABEL_DEFINITIONS = [
     {"key": "recent", "text": LABEL_TEXT["recent"], "rule": "Listed 30 to 89 days ago."},
     {"key": "old", "text": LABEL_TEXT["old"], "rule": "Listed 90 days or more ago."},
     {"key": "may_not_be_hiring", "text": LABEL_TEXT["may_not_be_hiring"],
-     "rule": "Listed 90 days or more ago and also shows at least one other warning signal. A hint, not proof."},
+     "rule": "Listed 90 days or more ago, and shows one strong warning signal or at least two independent weaker ones. "
+             "A hint, not proof."},
 ]
 
 
@@ -101,7 +102,8 @@ def _assess(state: dict, now: str) -> list[dict]:
     today = now[:10]
     jobs = []
     for r in score_all(state, today):
-        keys = r["signal_keys"]
+        signals = r["signals"]
+        label, basis = decide(r["age_days"], signals)
         jobs.append({
             "id": r["key"], "company_id": f"{r['source']}:{r['company']}", "company": display_name(r["company"]),
             "source": r["source"], "title": r["title"], "locations": list(r.get("locations") or []),
@@ -110,9 +112,10 @@ def _assess(state: dict, now: str) -> list[dict]:
             "published_at": r.get("published_at"), "first_seen": r["first_seen"], "last_seen": r["last_seen"],
             "age_days": r["age_days"], "early_career": is_early_career(r["title"]),
             "source_status": "listed",
-            "label": label_for(r["age_days"], keys),
-            "assessment": {"score": r["score"], "risk_level": r["risk"], "reasons": list(r["reasons"]),
-                           "signal_keys": list(keys), "assessed_at": now},
+            "label": label, "label_basis": basis,
+            "assessment": {"score": r["score"], "risk_level": r["risk"], "weights_version": r["weights_version"],
+                           "reasons": list(r["reasons"]), "signal_keys": list(r["signal_keys"]),
+                           "signals": [dict(sg) for sg in signals], "assessed_at": now},
         })
     jobs.sort(key=lambda j: (-j["age_days"], j["id"]))
     return jobs
@@ -181,6 +184,8 @@ def build_summary(state: dict, scans: list[dict], now: str, jobs: list[dict] | N
             "early_career_open": len(early),
             "early_career_over_90_pct": _pct(sum(j["age_days"] >= 90 for j in early), len(early)) if early else None,
             "unavailable_last_30_days": unavailable,
+            # jobs with at least one additional warning signal (any strength, any age). The label is stricter.
+            "with_warning_signals": sum(1 for j in jobs if j["assessment"]["signal_keys"]),
         },
         "label_counts": _label_counts(jobs),
         "label_definitions": LABEL_DEFINITIONS,

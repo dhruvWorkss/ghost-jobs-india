@@ -10,7 +10,7 @@ Job seekers spend hours on postings that may never lead to a hire. This project 
 
 1. **Collect.** Once a day a GitHub Action downloads the public job boards of about 50 companies that hire in India (Greenhouse, Lever and Ashby public APIs, one request per company per day). It keeps only India postings.
 2. **Remember.** Each job gets `first_seen`, `last_seen` and `gone_on` dates. A company whose download failed is skipped, so a network error never looks like "all jobs closed" (this is unit-tested).
-3. **Score.** Plain rules, listed in `ghostjobs/scoring.py`:
+3. **Score.** Plain rules, listed in `ghostjobs/scoring/`:
 
 | Signal | Points |
 |---|---|
@@ -43,9 +43,19 @@ Besides the dashboard's `summary.json`, every run now writes four versioned file
 | New | listed under 30 days ago |
 | Recent | 30 to 89 days |
 | Old | 90 days or more |
-| May not be hiring | 90 days or more **and** at least one other warning signal (evergreen title, reposted, listed several times, vanished and came back) |
+| May not be hiring | 90 days or more **and** either one *strong* warning signal or at least two *independent* weak ones (see below) |
 
-A young listing is never "may not be hiring", whatever its score. An old listing does not prove a company has stopped hiring.
+A young listing is never "may not be hiring", whatever its score, and one weak signal on its own (such as the same role listed twice) leaves an old listing labelled just "Old". An old listing does not prove a company has stopped hiring.
+
+| Signal | Points | Strength | Family |
+|---|---|---|---|
+| Evergreen / talent-pool wording in the title | +30 | strong | wording |
+| Reposted: an identical earlier posting closed (2 or more times) | +20 | strong | repost behaviour |
+| Reposted (one earlier posting) | +20 | weak | repost behaviour |
+| Vanished and came back | +10 | weak | repost behaviour |
+| Same title and place listed several times at once | +10 | weak | parallel listings |
+
+Weak signals count as independent only if they are in different families, so two variations of the same reposting behaviour count once. Every assessment in `jobs.json` lists each signal with its points, strength, family and plain-language evidence, plus the `weights_version` it was scored with. Weights live in `ghostjobs/scoring/config.py` and are hypotheses to be tuned against history and manual review, not validated predictors. The score is not the probability that a job is fake or inactive.
 
 **Scan log.** Each run appends one record to `scans.jsonl`: `success` (every company fetched), `partial` (some failed) or `failed` (none fetched; no job state changes). The export refuses to publish (`--require-fresh`, exit code 1, nothing written) if the latest scan failed or is older than 36 hours, so the deploy stops and the live site keeps its previous version with its own date. The first scan ever recorded is reported as `baseline_jobs`, not as newly published jobs.
 
