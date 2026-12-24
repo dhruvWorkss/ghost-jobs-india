@@ -19,6 +19,8 @@ export function toggle(id) {
   write(next);
   return next.includes(id);
 }
+/** Put a previous list back (used by "Undo"). Ids that are no longer valid are simply shown as "no longer listed". */
+export const restore = (ids) => write(ids.filter((x) => typeof x === "string"));
 export const remove = (id) => write(read().filter((x) => x !== id));
 export const clearAll = () => write([]);
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };

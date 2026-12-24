@@ -4,6 +4,7 @@ import * as saved from "../saved.js";
 import { empty, jobRow } from "../ui.js";
 import { openJob } from "../drawer.js";
 import { stagger } from "../fx.js";
+import { toast } from "../toast.js";
 
 export function render(root) {
   const page = h("div", { class: "page" });
@@ -17,7 +18,7 @@ export function render(root) {
     page.replaceChildren(
       h("div", { class: "page-head" }, h("h1", null, "Saved roles"), h("p", { class: "muted" }, "Kept in this browser only. Nothing is sent or stored anywhere else, and clearing your browser data removes them.")),
       ...(ids.length
-        ? [h("div", { class: "toolbar" }, h("span", { class: "count", style: "margin:0" }, `${ids.length} saved`), h("button", { class: "btn ghost", type: "button", onclick: () => saved.clearAll() }, "Clear all")), list]
+        ? [h("div", { class: "toolbar" }, h("span", { class: "count", style: "margin:0" }, `${ids.length} saved`), h("button", { class: "btn ghost", type: "button", onclick: () => { const before = saved.all(); saved.clearAll(); toast(`Cleared ${before.length} saved role${before.length === 1 ? "" : "s"}.`, { action: { label: "Undo", onClick: () => saved.restore(before) } }); } }, "Clear all")), list]
         : [h("div", { class: "card" }, empty("Nothing saved yet", "Open any role and choose Save role.", "bookmark"))]));
     if (ids.length) stagger(list);
   };

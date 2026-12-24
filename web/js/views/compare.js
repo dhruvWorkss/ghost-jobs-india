@@ -24,7 +24,7 @@ export function render(root, params) {
 
   const rows = [
     ["Open roles in India", (c) => n(c.open_jobs)],
-    ["Median listing age", (c) => (c.median_age_days == null ? "n/a" : `${c.median_age_days} days`)],
+    ["Median time listed", (c) => (c.median_age_days == null ? "n/a" : `${c.median_age_days} days`)],
     ["Listed 90+ days", (c) => (c.ranked ? pct(c.over_90_pct) : "n/a (fewer than 5 roles)")],
     ["Show a warning signal", (c) => n(jobsFor(c.id).filter((j) => j.assessment.signal_keys.length).length)],
     ["Reposted roles", (c) => n(c.reposted_jobs)],

@@ -5,7 +5,7 @@ export const labelColor = (k) => css({ new: "--c-new", recent: "--c-recent", old
 const alpha = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
 
 export function mount(el, buildOption, onClick) {
-  if (!window.echarts) { el.textContent = "Chart library did not load."; return; }
+  if (!window.echarts) { el.replaceChildren(Object.assign(document.createElement("p"), { className: "notice stale", textContent: "This chart could not be loaded. The same numbers are in the figures and lists on this page." })); return; }
   const chart = echarts.init(el, null, { renderer: "svg" });
   chart.setOption(buildOption(), true);
   if (onClick) chart.on("click", onClick);

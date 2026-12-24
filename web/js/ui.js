@@ -55,10 +55,11 @@ export function jobRow(j, { showCompany = true, onOpen } = {}) {
 
 export const companyLink = (c) => href(`/companies/${encodeURIComponent(c.id)}`);
 
-export function labelSplit(counts, total) {
+/** Label bars. With `hrefFor`, each row is a link that opens exactly those roles in Roles. */
+export function labelSplit(counts, total, hrefFor = null) {
   const rows = ["new", "recent", "old", "may_not_be_hiring"];
   return h("div", { class: "stack" }, rows.map((k) =>
-    h("div", { class: "bar" },
+    h(hrefFor && counts[k] ? "a" : "div", { class: `bar${hrefFor && counts[k] ? " bar-link" : ""}`, href: hrefFor && counts[k] ? hrefFor(k) : null },
       h("span", null, chip(k)),
       h("div", { class: "track" }, h("div", { class: `fill f-${k}`, style: `width:${total ? (counts[k] / total) * 100 : 0}%` })),
       h("span", { class: "num muted" }, n(counts[k])))));

@@ -1,6 +1,7 @@
 import { h } from "../dom.js";
 import { data } from "../store.js";
 import { chip } from "../ui.js";
+import { qualityPanel } from "../quality.js";
 import { agoText, dateText } from "../format.js";
 
 const SIGNALS = [
@@ -11,8 +12,9 @@ const SIGNALS = [
   ["Listed several times", "+10", "Weak", "The same title and location is open more than once at the same time."],
 ];
 
-export function render(root) {
+export function render(root, params = {}) {
   const s = data.summary;
+  const done = () => { if (params.section === "quality") requestAnimationFrame(() => { const el = document.getElementById("data-quality"); el?.scrollIntoView({ block: "start" }); el?.focus({ preventScroll: true }); }); };
   root.replaceChildren(h("div", { class: "page" },
     h("div", { class: "page-head" }, h("h1", null, "How it works"), h("p", { class: "muted" }, "What we collect, what the labels mean, and what this site cannot tell you.")),
 
@@ -43,5 +45,8 @@ export function render(root) {
         h("li", null, "Only companies using the three supported career-page systems are covered, so this is a sample, not the whole market."),
         h("li", null, "No model decides these labels. The rules are listed here so anyone can challenge them.")))),
 
+    qualityPanel(s),
+
     h("p", { class: "faint", style: "margin-top:24px" }, `Schema version ${s.schema_version}. Data generated ${dateText(s.generated_at)}.`)));
+  done();
 }

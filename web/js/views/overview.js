@@ -5,6 +5,7 @@ import { href, setParams } from "../router.js";
 import { LENS_KEYS, fromParams, hadInvalid, isActive, lensBar, recovery, toParams } from "../lens.js";
 import { ageBars, labelColor, labelDonut, mount } from "../charts.js";
 import { chip, companyLink, empty, freshnessNotice, monogram, stat } from "../ui.js";
+import { qualityStrip } from "../quality.js";
 import { openJob } from "../drawer.js";
 import { radar as makeRadar, radius } from "../radar.js";
 import { reveal, whenVisible } from "../fx.js";
@@ -138,7 +139,7 @@ export function render(root, params = {}) {
   const mnh = s.label_counts.may_not_be_hiring, old180 = s.age_buckets[4].count;
   const wrap = h("div", { class: "page" });
   wrap.append(
-    h("div", { class: "reveal" }, freshnessNotice(s)),
+    h("div", { class: "reveal" }, freshnessNotice(s), qualityStrip(s)),
     h("section", { class: "hero reveal", style: "margin-top:16px" }, heroRadar(),
       h("h1", null, "See beyond the job listing."),
       h("p", null, `We check the public career pages of ${n(t.companies)} companies hiring in India, every day. We show how long each role has been listed and which ones show signs they may not be hiring. We never claim a job is fake.`),

@@ -20,7 +20,10 @@
     <aside class="nav" id="nav"></aside>
     <div class="main">
       <header class="topbar" id="topbar"></header>
-      <main id="view" tabindex="-1"><div class="page"><p class="muted">Loading…</p></div></main>
+      <main id="view" tabindex="-1"><div class="page skeleton" role="status" aria-busy="true"><span class="sr-only">Loading the latest data</span>
+        <div class="skel skel-title"></div><div class="skel skel-line"></div>
+        <div class="skel-grid"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div>
+        <div class="skel skel-block"></div></div></main>
     </div>
   </div>
   <div class="overlay" id="palette" hidden></div>

@@ -11,6 +11,7 @@ import { chip, companyLink } from "./ui.js";
 import { data, eventsFor } from "./store.js";
 import { parse, setParams } from "./router.js";
 import * as saved from "./saved.js";
+import { toast } from "./toast.js";
 
 const root = () => document.getElementById("drawer");
 const BEHIND = ["nav", "topbar", "view"];                 // everything the dialog covers
@@ -186,7 +187,12 @@ function legacyCopy(text) {
 function saveButton(j) {
   const btn = h("button", { class: "btn", type: "button", "aria-pressed": "false" });
   const paint = () => { const on = saved.has(j.id); btn.setAttribute("aria-pressed", String(on)); btn.replaceChildren(icon("bookmark", 15), on ? "Saved" : "Save role"); btn.classList.toggle("on", on); };
-  btn.addEventListener("click", () => { saved.toggle(j.id); paint(); });
+  btn.addEventListener("click", () => {
+    const on = saved.toggle(j.id); paint();
+    const count = saved.all().length;
+    toast(on ? `Saved. You have ${count} saved role${count === 1 ? "" : "s"}.` : "Removed from saved.",
+      { action: on ? { label: "View saved", href: "#/saved" } : { label: "Undo", onClick: () => { saved.toggle(j.id); paint(); } } });
+  });
   paint();
   return btn;
 }

@@ -7,6 +7,7 @@ import { fromParams, hadInvalid, lensBar, recovery, toParams } from "../lens.js"
 import { openJob } from "../drawer.js";
 
 const PAGE = 60;
+const SORT_TEXT = { oldest: "oldest listed first", newest: "newest first", risk: "highest risk score", company: "company A to Z" };
 
 export function render(root, params) {
   const f = { ...(params.sort ? { sort: params.sort } : {}), ...fromParams(params) };       // only known filter values survive
@@ -41,7 +42,7 @@ export function render(root, params) {
 
   const rows = queryJobs(f);
   function paint() {
-    bar.replaceChildren(lensBar(f, { matched: rows.length, total: data.jobs.length, hint: "Showing every open role. Use the filters above, or click a figure or chart on the Overview.",
+    bar.replaceChildren(h("p", { class: "sort-note" }, "Sorted by ", h("b", null, SORT_TEXT[f.sort] || SORT_TEXT.oldest)), lensBar(f, { matched: rows.length, total: data.jobs.length, hint: "Showing every open role. Use the filters above, or click a figure or chart on the Overview.",
       onChange: (patch) => { shown = PAGE; setParams(patch); } }));
     list.replaceChildren(...(rows.length
       ? [...rows.slice(0, shown).map((j) => jobRow(j, { onOpen: (x) => openJob(x.id) })),

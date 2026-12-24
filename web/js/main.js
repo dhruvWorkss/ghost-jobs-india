@@ -12,6 +12,7 @@ import * as compare from "./views/compare.js";
 import * as savedView from "./views/saved.js";
 import * as saved from "./saved.js";
 import { reveal, stagger } from "./fx.js";
+import { topbarBadge } from "./quality.js";
 
 const ROUTES = [
   { path: "/", title: "Overview", icon: "overview", view: overview },
@@ -69,7 +70,7 @@ function shell() {
     h("button", { class: "btn cmd-trigger", type: "button", onclick: () => palette.open(), "aria-label": "Search and commands" },
       h("span", { style: "display:inline-flex;gap:8px;align-items:center" }, icon("search", 16), "Search or jump to…"), h("span", { class: "kbd" }, "Ctrl K")),
     h("div", { class: "grow" }),
-    h("span", { class: "faint", style: "font-size:12px" }, `Data ${data.summary.freshness.status}`));
+    topbarBadge(data.summary));
 }
 
 async function start() {
@@ -77,7 +78,8 @@ async function start() {
     await load("data/");
   } catch (err) {
     main().replaceChildren(h("div", { class: "page" }, h("div", { class: "notice stale", role: "alert" }, icon("alert"),
-      h("div", null, h("b", null, "The data could not be loaded. "), String(err.message), " Nothing is shown rather than showing something out of date."))));
+      h("div", { class: "grow" }, h("b", null, "The data could not be loaded. "), String(err.message), " Nothing is shown rather than showing something out of date."),
+      h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Try again"))));
     return;
   }
   shell();

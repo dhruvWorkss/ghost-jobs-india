@@ -236,7 +236,7 @@ select.input { appearance: none; padding-right: 30px;
 .table-wrap { overflow-x: auto; margin: var(--s3) 0; }
 
 .radar-wrap { position: relative; width: min(100%, 680px); aspect-ratio: 1; }
-.radar-wrap.compact { width: min(100%, 300px); }
+.radar-wrap.compact { width: min(100%, 380px); }
 .radar-svg { width: 100%; height: 100%; display: block; touch-action: manipulation; overflow: visible; }
 .radar-svg .band-new { fill: rgba(var(--teal-rgb), .06); }
 .radar-svg .band-recent { fill: rgba(var(--blue-rgb), .045); }
@@ -303,8 +303,37 @@ select.input { appearance: none; padding-right: 30px;
 .row-wrap { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: center; margin-top: var(--s3); }
 .empty.recovery p { margin-top: 6px; }
 
+/* data quality, toasts, skeletons, link rows */
+.qbadge { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--muted); padding: 4px 10px; border-radius: var(--r-pill); border: 1px solid var(--line-soft); text-decoration: none; }
+.qbadge:hover { border-color: var(--line-strong); color: var(--text); }
+.qbadge .qdot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+.qbadge.warn { border-color: var(--amber); color: var(--text); }
+.qbadge.warn .qdot { background: var(--amber); clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; width: 10px; height: 9px; }
+.quality-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s2); padding: 8px var(--s3); border-radius: var(--r-md); border: 1px solid var(--line-soft); color: var(--muted); font-size: var(--fs-sm); }
+.quality-strip svg { color: var(--teal); flex: none; }
+.quality-strip.warn { border-color: var(--amber); } .quality-strip.warn svg { color: var(--amber); }
+.quality-strip a { margin-left: auto; }
+.sort-note { color: var(--faint); font-size: var(--fs-xs); margin-bottom: 6px; }
+.sort-note b { color: var(--muted); font-weight: var(--fw-medium); }
+.bar-link { text-decoration: none; color: inherit; border-radius: var(--r-sm); transition: background var(--t-fast); }
+.bar-link:hover { background: var(--elevated); }
+.toasts { position: fixed; z-index: 70; left: calc(var(--nav-w) + var(--s5)); bottom: var(--s5); display: grid; gap: var(--s2); width: min(420px, calc(100vw - 24px)); pointer-events: none; }   /* bottom-left of the page, clear of the side panel */
+#data-quality:focus { outline: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: var(--s3); padding: 10px 12px 10px 14px; border-radius: var(--r-md); background: var(--elevated); border: 1px solid var(--line); box-shadow: var(--shadow-3); font-size: var(--fs-sm); animation: rise var(--t-med) var(--ease); }
+.toast > span { flex: 1; }
+.toast-action { color: var(--teal); font-weight: var(--fw-semibold); padding: 6px 8px; border-radius: var(--r-sm); min-height: 32px; display: inline-flex; align-items: center; }
+.toast-x { color: var(--muted); width: 32px; height: 32px; border-radius: var(--r-sm); }
+@media (max-width: 960px) { .toasts { left: 12px; bottom: calc(var(--mobile-nav-h) + var(--s3)); } }
+.skeleton { display: grid; gap: var(--s4); }
+.skel { border-radius: var(--r-md); background: linear-gradient(90deg, var(--surface) 0%, var(--elevated) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skel-title { height: 34px; width: min(360px, 70%); } .skel-line { height: 18px; width: min(560px, 90%); }
+.skel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); } .skel-card { height: 120px; } .skel-block { height: 320px; }
+@media (max-width: 700px) { .skel-grid { grid-template-columns: 1fr; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
 /* Reduced motion. Kept LAST so it always wins over the animations declared above. */
 @media (prefers-reduced-motion: reduce) {
   .radar .sweep, .radar-svg .sweep { animation: none; }
   .sr { opacity: 1; transform: none; transition: none; }
+  .skel, .toast { animation: none; }
 }

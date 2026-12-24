@@ -88,7 +88,7 @@ export function radar(jobs, { companies = null, onOpen, onCompany, sweep = true,
     : [];
   const layout = layoutSectors(items);
   const sectorOf = new Map(layout.sectors.map((s, i) => [s.id, { ...s, i }]));
-  const size = compact ? 2.7 : 3.4;
+  const size = compact ? 3.1 : 3.4;
 
   // ---- dot geometry: all numbers, no data strings ----
   const xs = [], ys = [];

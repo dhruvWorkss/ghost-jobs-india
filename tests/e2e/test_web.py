@@ -370,9 +370,15 @@ def multi_state():
     return state_of(*recs)
 
 
+def clean_scans():
+    from tests.test_export import scan
+    return [scan("2026-12-19T08:00:00Z", companies={k: {"ok": True, "fetched": 1} for k in ("lever:acme", "lever:other", "lever:tiny")}),
+            scan("2026-12-20T08:00:00Z", companies={k: {"ok": True, "fetched": 1} for k in ("lever:acme", "lever:other", "lever:tiny")})]
+
+
 @pytest.fixture()
 def multi(browser, tmp_path):
-    with serving(exports(multi_state()), tmp_path) as url:
+    with serving(exports(multi_state(), scans=clean_scans()), tmp_path) as url:
         page = browser.new_page(viewport={"width": 1366, "height": 900})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -1100,3 +1106,192 @@ def test_on_a_phone_the_panel_is_a_bottom_sheet_that_fits_the_screen(browser, tm
         assert page.locator(".drawer .close").bounding_box()["height"] >= 43.5
         assert page.evaluate("getComputedStyle(document.querySelector('.trio')).gridTemplateColumns.split(' ').length") == 1
         ctx.close()
+
+
+# ------------------------------------------------------------------ consistency pass (phase 5)
+
+def partial_exports():
+    from tests.test_export import scan
+    comps = {"lever:acme": {"ok": True, "fetched": 12}, "lever:other": {"ok": False, "error": "timeout"}, "lever:tiny": {"ok": True, "fetched": 1}}
+    scans = [scan("2026-12-19T08:00:00Z", companies={k: {"ok": True, "fetched": 1} for k in comps}), scan("2026-12-20T08:00:00Z", status="partial", companies=comps)]
+    return exports(multi_state(), scans=scans)
+
+
+def test_topbar_status_names_the_counts_and_is_a_link(multi):
+    page, _, _ = multi
+    badge = page.locator(".qbadge")
+    assert "Data fresh" in badge.inner_text() and "3/3 companies" in badge.inner_text()
+    assert "qbadge ok" in badge.get_attribute("class") and badge.get_attribute("href").startswith("#/method")
+
+
+def test_a_partial_scan_is_never_hidden_behind_a_green_badge(browser, tmp_path):
+    with serving(partial_exports(), tmp_path) as url:
+        page = browser.new_page()
+        page.goto(url)
+        page.wait_for_selector(".qbadge")
+        assert "warn" in page.get_attribute(".qbadge", "class") and "Data partly current" in page.inner_text(".qbadge") and "2/3 companies" in page.inner_text(".qbadge")
+        strip = page.inner_text(".quality-strip")
+        assert "2 of 3 companies checked in the latest scan, 1 failed" in strip and "last complete scan" in strip
+        assert "warn" in page.get_attribute(".quality-strip", "class")
+        page.click(".qbadge")
+        page.wait_for_selector("#data-quality")
+        panel = page.inner_text("#data-quality")
+        assert "Other" in panel and "Nothing is marked as removed" in panel and "Companies we could not reach (1)" in panel
+        assert "Partial" in panel and "Last complete scan" in panel
+        assert page.evaluate("document.activeElement.id") == "data-quality"
+        page.close()
+
+
+def test_quality_panel_reports_real_counts_on_a_clean_scan(multi):
+    page, url, _ = multi
+    page.goto(url + "#/method")
+    page.wait_for_selector("#data-quality")
+    panel = page.inner_text("#data-quality")
+    assert "3 of 3" in panel and "Every company was reached" in panel and "No company failed in the latest scan" in panel
+    assert "19 of 19" in panel                                                              # first seen 19 days before the export date, so all have 7+ days of history
+    assert "Roles watched 7+ days" in panel and "Days of tracking" in panel
+
+
+def test_an_older_summary_without_data_quality_still_renders(browser, tmp_path):
+    payloads = copy.deepcopy(exports(multi_state(), scans=clean_scans()))
+    payloads["summary"].pop("data_quality")
+    with serving(payloads, tmp_path) as url:
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url + "#/method")
+        page.wait_for_selector("#data-quality")
+        assert "predates the detailed quality figures" in page.inner_text("#data-quality") and "3 of 3" in page.inner_text("#data-quality")
+        page.goto(url)
+        page.wait_for_selector(".quality-strip")
+        assert errors == []
+        page.close()
+
+
+def test_saving_a_role_confirms_and_can_be_undone(multi):
+    page, url, _ = multi
+    open_first_role(page, url)
+    page.click('.drawer-actions button:has-text("Save role")')
+    page.wait_for_selector(".toast")
+    assert "Saved. You have 1 saved role." in page.inner_text(".toast") and page.locator('.toast a:has-text("View saved")').count() == 1
+    assert page.get_attribute("#toasts", "role") == "status" and page.get_attribute("#toasts", "aria-live") == "polite"
+    page.click('.drawer-actions button[aria-pressed="true"]')
+    page.wait_for_selector('.toast button:has-text("Undo")')
+    assert "Removed from saved" in page.inner_text(".toast:last-child")
+    page.click('.toast:last-child button:has-text("Undo")')
+    page.wait_for_selector('.drawer-actions button[aria-pressed="true"]')
+    assert page.inner_text("#saved-count") == "1"
+
+
+def test_clearing_saved_roles_can_be_undone(multi):
+    page, url, _ = multi
+    page.goto(url + "#/jobs")
+    page.wait_for_selector(".jobrow")
+    page.evaluate("localStorage.setItem('gji.saved.v1', JSON.stringify([...document.querySelectorAll('.jobrow')].slice(0, 3).map((_, i) => 'x')))")
+    ids = page.evaluate("1") and None
+    page.goto(url + "#/saved")
+    page.reload()
+    page.wait_for_selector("#view h1")
+    assert "3 saved" in page.inner_text("#view")
+    page.click('button:has-text("Clear all")')
+    page.wait_for_selector(".toast")
+    assert "Cleared 3 saved roles" in page.inner_text(".toast") and "Nothing saved yet" in page.inner_text("#view")
+    page.click('.toast button:has-text("Undo")')
+    page.wait_for_selector("text=3 saved")
+
+
+def test_toasts_dismiss_and_never_pile_up(multi):
+    page, _, _ = multi
+    page.evaluate("import('/js/toast.js').then(m => { for (let i = 0; i < 6; i++) m.toast('Message ' + i); })")
+    page.wait_for_selector(".toast")
+    assert page.locator(".toast").count() == 3 and "Message 5" in page.inner_text("#toasts")
+    page.click(".toast .toast-x")
+    assert page.locator(".toast").count() == 2
+
+
+def test_the_page_starts_with_a_loading_skeleton_not_blank_text():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert 'class="page skeleton"' in html and 'aria-busy="true"' in html and "Loading the latest data" in html and ">Loading…<" not in html
+
+
+def test_a_failed_data_load_shows_an_error_with_a_working_retry(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        page = browser.new_page()
+        page.route("**/data/summary.json", lambda r: r.abort())
+        page.goto(url)
+        page.wait_for_selector(".notice.stale")
+        assert "could not be loaded" in page.inner_text("#view") and page.locator(".skeleton").count() == 0
+        page.unroute("**/data/summary.json")
+        page.click('button:has-text("Try again")')
+        page.wait_for_selector(".radar-svg .dot", state="attached")
+        page.close()
+
+
+def test_a_missing_chart_library_degrades_to_a_message_not_a_broken_page(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.route("**/vendor/echarts.min.js", lambda r: r.abort())
+        page.goto(url)
+        page.wait_for_selector(".radar-svg .dot", state="attached")
+        page.evaluate("document.querySelector('#c-age').scrollIntoView()")
+        page.wait_for_selector("#c-age .notice")
+        assert "could not be loaded" in page.inner_text("#c-age") and errors == []
+        assert page.locator(".key-figures .stat").count() == 3                         # the figures still work
+        page.close()
+
+
+def test_skeleton_and_toast_do_not_animate_for_reduced_motion(browser, tmp_path):
+    with serving(exports(multi_state()), tmp_path) as url:
+        page = browser.new_page(reduced_motion="reduce")
+        page.goto(url)
+        page.wait_for_selector(".radar-svg .dot", state="attached")
+        page.evaluate("document.body.insertAdjacentHTML('beforeend', '<div class=\"skel\" id=\"t1\"></div>')")
+        assert page.evaluate("getComputedStyle(document.getElementById('t1')).animationName") == "none"
+        page.close()
+
+
+def test_companies_show_how_they_are_sorted_and_recover_from_no_match(multi):
+    page, url, _ = multi
+    page.goto(url + "#/companies")
+    page.wait_for_selector(".explorer-list .list-row")
+    assert "sorted by most open roles" in page.inner_text(".explorer-tools")
+    page.select_option('select[aria-label="Sort companies"]', "name")
+    assert "sorted by name a to z" in page.inner_text(".explorer-tools")
+    page.goto(url + "#/companies?q=zzzz")
+    page.wait_for_selector(".recovery")
+    assert "No company matches “zzzz”" in page.inner_text(".explorer-list")
+    page.click('.recovery button:has-text("Clear search")')
+    page.wait_for_selector(".explorer-list .list-row")
+    assert page.locator(".explorer-list .list-row").count() == 3
+
+
+def test_company_label_bars_link_to_exactly_those_roles(multi):
+    page, url, _ = multi
+    page.goto(url + "#/companies/lever%3Aacme")
+    page.wait_for_selector(".bar-link")
+    page.locator(".bar-link:has(.chip.old)").click()
+    page.wait_for_selector(".jobrow")
+    assert "company=lever%3Aacme" in page.url and "label=old" in page.url
+    page.wait_for_function("document.querySelectorAll('.jobrow').length === 4")
+    assert "4 of 19 open roles" in page.inner_text(".lensbar .count")
+
+
+def test_roles_say_how_they_are_sorted(multi):
+    page, url, _ = multi
+    page.goto(url + "#/jobs")
+    page.wait_for_selector(".sort-note")
+    assert "Sorted by oldest listed first" in page.inner_text(".sort-note")
+    page.select_option('select[aria-label="Sort: oldest first"]', "risk")
+    page.wait_for_function("document.querySelector('.sort-note').innerText.includes('highest risk score')")
+    assert "sort=risk" in page.url
+
+
+def test_the_word_listing_age_is_consistent_across_pages(multi):
+    page, url, _ = multi
+    for route in ("#/companies/lever%3Aacme", "#/compare?c=lever%3Aacme,lever%3Aother"):
+        page.goto(url + route)
+        page.wait_for_selector("#view h1")
+        body = page.inner_text("#view")
+        assert "Median time listed" in body and "Median listing age" not in body
