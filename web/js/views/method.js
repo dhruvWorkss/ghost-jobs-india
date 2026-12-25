@@ -18,7 +18,7 @@ export function render(root, params = {}) {
   root.replaceChildren(h("div", { class: "page" },
     h("div", { class: "page-head" }, h("h1", null, "How it works"), h("p", { class: "muted" }, "What we collect, what the labels mean, and what this site cannot tell you.")),
 
-    h("section", { class: "card" }, h("h3", null, "Where the data comes from"),
+    h("section", { class: "card" }, h("h2", { class: "card-title" }, "Where the data comes from"),
       h("p", { class: "muted" }, "Once a day we read the public career pages that companies publish through Greenhouse, Lever and Ashby. We only see roles in India. We do not log in anywhere, and we do not use private data. If a company page cannot be reached, we keep its earlier numbers and say so, instead of treating its jobs as removed."),
       h("p", { class: "muted", style: "margin-top:10px" }, `Latest check: ${dateText(s.last_scan.finished_at)} (${agoText(s.last_scan.finished_at)}), ${s.last_scan.companies_ok} of ${s.last_scan.companies_total} companies reached.`)),
 

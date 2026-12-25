@@ -80,6 +80,19 @@ python -m pytest tests/e2e -q                              # browser tests (skip
 
 Pages: Overview (a live radar with one dot per real role, linked to the charts through a single label focus), Companies (list and detail side by side, full-screen detail on a phone, an age map per company), Roles (filters kept in the URL), Compare (up to three companies, shareable by URL), Saved (kept in this browser only), and How it works. Press Ctrl+K for the command palette. Every dynamic value is inserted as text, never as HTML. Charts need ECharts (Apache 2.0, see the header of `web/vendor/echarts.min.js`).
 
+### Accessibility, mobile and performance
+
+The accessibility tests run [axe-core](https://github.com/dequelabs/axe-core) on every page and on the radar table view, the command palette, the investigation panel and the phone layouts. axe-core is a **development-only** dependency: it is listed under `devDependencies` in `package.json`, installs into the git-ignored `node_modules/`, is injected into the page only by the tests, and is never part of `web/` or the deployed site.
+
+```bash
+npm install                                                # installs axe-core for the tests only
+python -m pytest tests/e2e -q -k axe                       # the accessibility scans (skipped if axe-core is not installed)
+```
+
+axe finds only part of what can go wrong. The suite also checks keyboard-only use (the radar, the command palette, the panel's focus trap and focus return), one `h1` and named landmarks per page, no sideways scrolling at 320 px, 44 px touch targets on phones, and reduced motion. The names, roles and live announcements a screen reader would use are tested, but the site has **not** yet been tried with a real screen reader (NVDA, VoiceOver or TalkBack). That check is still to do.
+
+Performance: the charting library (about 330 KB compressed, the largest file) is not loaded with the page. The radar does not need it, so it loads when idle or when a chart first scrolls into view. The radar draws every role as an SVG shape, which is smooth on a laptop but costs a visible pause when a company is selected on a slow phone.
+
 ## What this does not tell you
 
 - **It is a risk score, not proof.** Nobody outside a company can know if a role is real. A job that disappears may have been filled.

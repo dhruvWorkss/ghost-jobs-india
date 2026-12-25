@@ -1,7 +1,7 @@
 import { h, icon, $ } from "./dom.js";
 import { load, data } from "./store.js";
 import { parse, onChange, onQuiet } from "./router.js";
-import { disposeAll } from "./charts.js";
+import { disposeAll, loadCharts } from "./charts.js";
 import * as drawer from "./drawer.js";
 import * as palette from "./palette.js";
 import * as overview from "./views/overview.js";
@@ -61,13 +61,13 @@ function logoMark() {
 function shell() {
   const nav = $("#nav");
   nav.replaceChildren(
-    h("a", { class: "brand", href: "#/", "aria-label": "Ghost Jobs India home" },
+    h("a", { class: "brand", href: "#/" },
       logoMark(), h("div", null, h("div", { class: "brand-name" }, "Ghost Jobs India"), h("div", { class: "brand-sub" }, "See beyond the listing"))),
     h("nav", { class: "nav-links", "aria-label": "Main" }, ROUTES.map((r) => h("a", { href: "#" + r.path, "data-path": r.path }, icon(r.icon, 18), r.title, r.path === "/saved" && h("span", { class: "badge", id: "saved-count", hidden: !saved.all().length }, saved.all().length)))),
     h("div", { class: "nav-foot" }, h("div", null, "Labels are hints, not proof."), h("div", null, "Public career pages only.")));
 
   $("#topbar").replaceChildren(
-    h("button", { class: "btn cmd-trigger", type: "button", onclick: () => palette.open(), "aria-label": "Search and commands" },
+    h("button", { class: "btn cmd-trigger", type: "button", onclick: () => palette.open(), "aria-keyshortcuts": "Control+K" },
       h("span", { style: "display:inline-flex;gap:8px;align-items:center" }, icon("search", 16), "Search or jump to…"), h("span", { class: "kbd" }, "Ctrl K")),
     h("div", { class: "grow" }),
     topbarBadge(data.summary));
@@ -88,5 +88,6 @@ async function start() {
   onChange(route);
   onQuiet((r) => { lastKey = keyOf(r); });        // a page that updated its own address bar has already repainted
   route();
+  (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(() => loadCharts());   // fetch the chart library after the page is usable
 }
 start();

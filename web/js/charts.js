@@ -4,6 +4,27 @@ const live = new Set();
 export const labelColor = (k) => css({ new: "--c-new", recent: "--c-recent", old: "--c-old", may_not_be_hiring: "--c-warn" }[k]);
 const alpha = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
 
+// The chart library is the largest file on the site (about 330 KB compressed) and nothing above the fold needs it:
+// the radar is drawn without it. So it is not loaded with the page. It is fetched once when idle, or when a chart
+// first scrolls into view, whichever comes first. If it cannot be fetched, the chart's slot says so.
+let loading = null;
+export function loadCharts() {
+  if (window.echarts) return Promise.resolve(true);
+  loading ||= new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "vendor/echarts.min.js";
+    s.onload = () => resolve(true);
+    s.onerror = () => { loading = null; s.remove(); resolve(false); };
+    document.head.append(s);
+  });
+  return loading;
+}
+export async function mountLater(el, buildOption, onClick) {
+  await loadCharts();
+  if (!el.isConnected) return undefined;                          // the visitor already moved to another page
+  return mount(el, buildOption, onClick);
+}
+
 export function mount(el, buildOption, onClick) {
   if (!window.echarts) { el.replaceChildren(Object.assign(document.createElement("p"), { className: "notice stale", textContent: "This chart could not be loaded. The same numbers are in the figures and lists on this page." })); return; }
   const chart = echarts.init(el, null, { renderer: "svg" });

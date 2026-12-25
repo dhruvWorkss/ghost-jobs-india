@@ -1295,3 +1295,149 @@ def test_the_word_listing_age_is_consistent_across_pages(multi):
         page.wait_for_selector("#view h1")
         body = page.inner_text("#view")
         assert "Median time listed" in body and "Median listing age" not in body
+
+
+# ------------------------------------------------------------------ accessibility (phase 6)
+# axe-core is a development-only tool (package.json devDependencies, installed into the gitignored node_modules).
+# It is injected into the page by the test and is never part of web/. Passing axe is necessary, not sufficient:
+# keyboard, focus and screen-reader behaviour are covered by the dedicated tests and by manual checks.
+
+AXE = ROOT / "node_modules" / "axe-core" / "axe.min.js"
+AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+
+
+def axe_violations(page):
+    if not AXE.exists():
+        pytest.skip("axe-core is not installed: run `npm install` in the project folder")
+    page.add_script_tag(content=AXE.read_text(encoding="utf-8"))
+    result = page.evaluate("axe.run(document, { runOnly: { type: 'tag', values: %s } })" % json.dumps(AXE_TAGS))
+    return [f'{v["id"]} ({v["impact"]}): {v["help"]} -> ' + "; ".join(n["target"][-1] if isinstance(n["target"][-1], str) else str(n["target"][-1]) for n in v["nodes"][:4]) for v in result["violations"]]
+
+
+@pytest.mark.parametrize("route", ["#/", "#/companies", "#/companies/lever%3Aacme", "#/jobs", "#/compare?c=lever%3Aacme,lever%3Aother", "#/saved", "#/method", "#/method?section=quality"])
+def test_every_page_has_no_axe_violations_on_desktop(multi, route):
+    page, url, _ = multi
+    page.goto(url + route)
+    page.wait_for_selector("#view h1, #view .page h1, #view h2")
+    page.wait_for_timeout(1200)                                    # let entrance animations finish before axe samples colours
+    assert axe_violations(page) == []
+
+
+def test_radar_table_palette_and_drawer_have_no_axe_violations(multi):
+    page, url, _ = multi
+    page.goto(url)
+    page.wait_for_selector(".radar-svg .dot", state="attached")
+    page.wait_for_timeout(1200)
+    page.click('button[role="tab"]:has-text("Table"), button:has-text("Table")')
+    page.wait_for_selector("table")
+    page.wait_for_timeout(1500)                                    # entrance animations must finish before colours are sampled
+    assert axe_violations(page) == [], "table view"
+    page.goto(url + "#/")
+    page.wait_for_selector(".radar-svg .dot", state="attached")
+    page.keyboard.press("Control+k")
+    page.wait_for_selector(".palette input")
+    page.fill(".palette input", "acme")
+    page.wait_for_timeout(300)
+    assert axe_violations(page) == [], "command palette"
+    page.keyboard.press("Escape")
+    open_first_role(page, url)
+    page.wait_for_timeout(600)
+    assert axe_violations(page) == [], "investigation drawer"
+
+
+def test_mobile_pages_nav_and_sheet_have_no_axe_violations(browser, tmp_path):
+    with serving(exports(multi_state(), scans=clean_scans()), tmp_path) as url:
+        page = browser.new_page(viewport={"width": 390, "height": 800})
+        for route in ("#/", "#/companies", "#/jobs", "#/compare", "#/saved", "#/method"):
+            page.goto(url + route)
+            page.wait_for_selector("#view h1, #view .page h1, #view h2")
+            page.wait_for_timeout(1200)
+            assert axe_violations(page) == [], f"mobile {route}"
+        open_first_role(page, url)
+        page.wait_for_timeout(600)
+        assert axe_violations(page) == [], "mobile investigation sheet"
+        page.close()
+
+
+def test_the_palette_gives_the_keyboard_back_and_keeps_focus_inside(multi):
+    page, _, _ = multi
+    page.focus(".cmd-trigger")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".palette input")
+    assert page.evaluate("['nav','topbar','view'].every(i => document.getElementById(i).hasAttribute('inert'))")
+    for _ in range(4):
+        page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.tagName") == "INPUT"                    # Tab cannot leave the palette
+    page.keyboard.press("Escape")
+    assert page.evaluate("document.activeElement.classList.contains('cmd-trigger')")     # focus is back where it was
+    assert not page.evaluate("['nav','topbar','view'].some(i => document.getElementById(i).hasAttribute('inert'))")
+
+
+def test_choosing_from_the_palette_also_releases_the_page(multi):
+    page, _, _ = multi
+    page.keyboard.press("Control+k")
+    page.wait_for_selector(".palette input")
+    page.fill(".palette input", "acme")
+    page.keyboard.press("Enter")
+    page.wait_for_function("location.hash.includes('acme')")
+    assert not page.evaluate("['nav','topbar','view'].some(i => document.getElementById(i).hasAttribute('inert'))")
+
+
+def test_the_radar_can_be_operated_entirely_from_the_keyboard(multi):
+    page, _, _ = multi
+    page.wait_for_selector(".radar-svg .sector", state="attached")
+    page.evaluate("document.querySelector('.sector[tabindex=\"0\"]').focus()")
+    first = page.evaluate("document.activeElement.getAttribute('aria-label')")
+    page.keyboard.press("ArrowRight")
+    second = page.evaluate("document.activeElement.getAttribute('aria-label')")
+    assert first != second and "open roles" in second                                   # arrows move between companies by name
+    page.keyboard.press("Enter")
+    page.wait_for_function("location.hash.includes('company=')")
+    assert page.locator(".focus-bar, .lensbar").first.inner_text().count("of 19") == 1  # the denominator is announced as text
+
+
+def test_standalone_links_are_comfortable_touch_targets_on_a_phone(browser, tmp_path):
+    with serving(exports(multi_state(), scans=clean_scans()), tmp_path) as url:
+        ctx = browser.new_context(viewport={"width": 390, "height": 800}, is_mobile=True, has_touch=True)
+        page = ctx.new_page()
+        page.goto(url)
+        page.wait_for_selector(".quality-strip a")
+        assert page.evaluate("document.querySelector('.quality-strip a').getBoundingClientRect().height") >= 44
+        assert page.evaluate("document.querySelector('.qbadge').getBoundingClientRect().height") >= 44
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
+        ctx.close()
+
+
+def test_no_page_scrolls_sideways_on_a_small_phone(browser, tmp_path):
+    with serving(exports(multi_state(), scans=clean_scans()), tmp_path) as url:
+        page = browser.new_page(viewport={"width": 320, "height": 640})
+        for route in ("#/", "#/companies", "#/companies/lever%3Aacme", "#/jobs", "#/compare?c=lever%3Aacme,lever%3Aother", "#/saved", "#/method"):
+            page.goto(url + route)
+            page.wait_for_selector("#view h1, #view h2")
+            page.wait_for_timeout(600)
+            assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0, route
+        page.close()
+
+
+def test_every_page_has_exactly_one_h1_and_named_landmarks(multi):
+    page, url, _ = multi
+    for route in ("#/", "#/companies", "#/companies/lever%3Aacme", "#/jobs", "#/compare", "#/saved", "#/method"):
+        page.goto(url + route)
+        page.wait_for_selector("#view h1")
+        assert page.locator("h1").count() == 1, route
+    assert page.locator("main").count() == 1 and page.locator('nav[aria-label="Main"]').count() == 1 and page.locator("header").count() == 1
+
+
+def test_the_chart_library_is_not_loaded_with_the_page_but_charts_still_appear(browser, tmp_path):
+    with serving(exports(multi_state(), scans=clean_scans()), tmp_path) as url:
+        page = browser.new_page(viewport={"width": 1366, "height": 900})
+        requested = []
+        page.on("request", lambda r: requested.append(r.url))
+        html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        assert "echarts" not in html                                              # no render-blocking script tag
+        page.goto(url)
+        page.wait_for_selector(".radar-svg .dot", state="attached")              # the radar needs no chart library
+        page.evaluate("document.querySelector('#c-age').scrollIntoView()")
+        page.wait_for_selector("#c-age svg", state="attached")                   # fetched on demand, then drawn
+        assert any(u.endswith("vendor/echarts.min.js") for u in requested) and sum(u.endswith("vendor/echarts.min.js") for u in requested) == 1
+        page.close()

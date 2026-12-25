@@ -30,7 +30,7 @@ const nameOf = (id) => data.companyById.get(id)?.name || id;
 export function topbarBadge(summary) {
   const q = quality(summary);
   const words = { fresh: "Data fresh", partial: "Data partly current", stale: "Data out of date", unknown: "Data status unknown" }[q.freshness] || "Data status";
-  return h("a", { class: `qbadge ${isClean(q) ? "ok" : "warn"}`, href: href("/method", { section: "quality" }), "aria-label": `${words}. ${q.ok} of ${q.tracked} companies checked in the latest scan. Open data quality details.` },
+  return h("a", { class: `qbadge ${isClean(q) ? "ok" : "warn"}`, href: href("/method", { section: "quality" }), "aria-label": `${words}${q.tracked ? ` · ${q.ok}/${q.tracked} companies` : ""}. ${q.ok} of ${q.tracked} companies checked in the latest scan. Opens the data quality details.` },
     h("span", { class: "qdot", "aria-hidden": "true" }), h("span", null, words), q.tracked ? h("span", { class: "faint" }, `· ${q.ok}/${q.tracked} companies`) : null);
 }
 
@@ -43,7 +43,7 @@ export function qualityStrip(summary) {
   else parts.push("no complete scan yet");
   if (q.obs) parts.push(`${n(q.obs.jobs_observed_long_enough)} of ${n(q.obs.jobs_total)} roles watched ${q.obs.min_history_days}+ days`);
   return h("div", { class: `quality-strip${isClean(q) ? "" : " warn"}` }, icon(isClean(q) ? "check" : "alert", 16),
-    h("span", null, parts.join(" · ")), h("a", { href: href("/method", { section: "quality" }) }, "Data quality details"));
+    h("span", null, parts.join(" · ")), h("a", { class: "tap", href: href("/method", { section: "quality" }) }, "Data quality details"));
 }
 
 /** The full panel for How it works. */

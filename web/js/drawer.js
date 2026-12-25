@@ -108,7 +108,7 @@ function panel(j) {
   const live = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });
   const titleId = `job-title-${j.id}`.replace(/[^\w-]/g, "_");
   const src = sourceOf(j);
-  const aside = h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
+  const aside = h("div", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
     h("div", { class: "drawer-head" },
       h("div", { class: "faint" }, company ? h("a", { href: companyLink(company) }, j.company) : j.company),
       h("button", { class: "btn icon ghost close", type: "button", "aria-label": "Close details", onclick: closeJob }, icon("x"))),

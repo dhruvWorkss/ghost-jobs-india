@@ -4,3 +4,5 @@ __pycache__/
 data/
 site/summary.json
 site/data/
+
+node_modules/

@@ -3,7 +3,7 @@ import { LABEL_TEXT, EVENT_TEXT, age, n, pct, dateText, place } from "../format.
 import { BUCKETS, data, matchesLens } from "../store.js";
 import { href, setParams } from "../router.js";
 import { LENS_KEYS, fromParams, hadInvalid, isActive, lensBar, recovery, toParams } from "../lens.js";
-import { ageBars, labelColor, labelDonut, mount } from "../charts.js";
+import { ageBars, labelColor, labelDonut, mountLater } from "../charts.js";
 import { chip, companyLink, empty, freshnessNotice, monogram, stat } from "../ui.js";
 import { qualityStrip } from "../quality.js";
 import { openJob } from "../drawer.js";
@@ -180,8 +180,8 @@ export function render(root, params = {}) {
   refresh({ firstPaint: true });
   reveal(wrap);
   const agePane = wrap.querySelector("#c-age"), donutPane = wrap.querySelector("#c-label");
-  whenVisible(agePane, () => { ageChart = mount(agePane, ageBars(counts(), lens.label ? labelColor(lens.label) : null, selectedBuckets()), (p) => setLens({ age: lens.age === BUCKETS[p.dataIndex].key ? "" : BUCKETS[p.dataIndex].key })); });
-  whenVisible(donutPane, () => { donutChart = mount(donutPane, labelDonut(labelCounts(), LABEL_TEXT, lens.label || null), (p) => setLens({ label: lens.label === p.data.key ? "" : p.data.key })); });
+  whenVisible(agePane, async () => { ageChart = await mountLater(agePane, ageBars(counts(), lens.label ? labelColor(lens.label) : null, selectedBuckets()), (p) => setLens({ age: lens.age === BUCKETS[p.dataIndex].key ? "" : BUCKETS[p.dataIndex].key })); });
+  whenVisible(donutPane, async () => { donutChart = await mountLater(donutPane, labelDonut(labelCounts(), LABEL_TEXT, lens.label || null), (p) => setLens({ label: lens.label === p.data.key ? "" : p.data.key })); });
 }
 
 const omitKeys = (lens, keys) => Object.fromEntries(Object.entries(lens).filter(([k]) => !keys.includes(k)));
@@ -220,6 +220,6 @@ function trends() {
         h("tbody", null, t.days.map((d) => h("tr", null, h("td", null, dateText(d.date)), h("td", { class: "num" }, n(d.open)), h("td", { class: "num" }, d.baseline_jobs != null ? "starting point" : n(d.new)), h("td", { class: "num" }, d.baseline_jobs != null ? "starting point" : n(d.gone)))))) : null);
   }
   const pane = h("div", { class: "chart", id: "c-trend", role: "img", "aria-label": "Daily newly listed and stopped-appearing roles." });
-  whenVisible(pane, () => mount(pane, trendLines(t.days.filter((d) => d.baseline_jobs == null))));
+  whenVisible(pane, () => mountLater(pane, trendLines(t.days.filter((d) => d.baseline_jobs == null))));
   return h("div", { class: "card" }, pane);
 }

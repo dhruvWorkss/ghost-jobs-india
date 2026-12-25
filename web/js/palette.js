@@ -43,11 +43,25 @@ function paint() {
 
 function choose(i) { const it = items[i]; if (!it) return; close(); it.run(); }
 
+let opener = null;
+const BEHIND = ["nav", "topbar", "view"];                          // made inert while the palette is open, like the investigation panel
+const setBehind = (on) => {
+  for (const id of BEHIND) document.getElementById(id)?.toggleAttribute("inert", on);
+  document.querySelector(".skip")?.toggleAttribute("inert", on);
+};
+
 export function open() {
-  host.hidden = false;
+  if (!host.hidden) return;
+  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  host.hidden = false; setBehind(true);
   input.value = ""; active = 0; paint(); input.focus();
 }
-export function close() { host.hidden = true; }
+export function close() {
+  if (host.hidden) return;
+  host.hidden = true; setBehind(false);
+  if (opener?.isConnected) opener.focus({ preventScroll: true });   // give the keyboard back where it was
+  opener = null;
+}
 
 export function init() {
   host = document.getElementById("palette");
@@ -62,6 +76,7 @@ export function init() {
     else if (e.key === "ArrowUp") { e.preventDefault(); active = (active - 1 + items.length) % Math.max(items.length, 1); paint(); }
     else if (e.key === "Enter") { e.preventDefault(); choose(active); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === "Tab") e.preventDefault();                  // the palette has one control, so focus stays on it
   });
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);

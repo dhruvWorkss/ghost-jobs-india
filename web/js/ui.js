@@ -23,7 +23,7 @@ export function stat(value, label, note, iconName, { onclick, pressed, animate =
 }
 
 export function empty(title, text, iconName = "search") {
-  return h("div", { class: "empty" }, icon(iconName, 28), h("h3", null, title), text && h("p", null, text));
+  return h("div", { class: "empty" }, icon(iconName, 28), h("h2", null, title), text && h("p", null, text));
 }
 
 /** Always visible: tells the visitor how current the numbers are, and why. Never hides a stale or partial scan. */

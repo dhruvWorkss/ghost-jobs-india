@@ -3,7 +3,8 @@
 /* ============================== surfaces ============================== */
 .card { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r-lg); padding: var(--s5); box-shadow: var(--shadow-1); }
 .card.flat { padding: var(--s4); }
-.card h3 { font-size: var(--fs-md); margin-bottom: var(--s2); }
+.card h3, .card .card-title { font-size: var(--fs-md); margin-bottom: var(--s2); }
+.empty h2 { font-size: var(--fs-md); }
 .card .sub { color: var(--muted); font-size: var(--fs-sm); }
 .divider { border: 0; border-top: 1px solid var(--line-soft); margin: var(--s4) 0; }
 
@@ -160,7 +161,11 @@ select.input { appearance: none; padding-right: 30px;
   /* on a phone the panel is a bottom sheet */
   .drawer { top: auto; left: 0; right: 0; width: 100%; max-height: 92vh; border-left: 0; border-top: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 0 var(--s4) calc(var(--s6) + env(safe-area-inset-bottom)); animation: sheet var(--t-med) var(--ease); }
   .drawer-head::before { content: ""; position: absolute; left: 50%; top: 6px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--line-strong); }
-  .trio { grid-template-columns: 1fr; }
+  /* one grouped card instead of three tall ones: label left, value right, the caveat underneath */
+  .trio { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--line-soft); border-radius: var(--r-md); overflow: hidden; }
+  .trio-cell { grid-template-columns: 1fr auto; column-gap: var(--s3); align-items: baseline; border: 0; border-radius: 0; border-bottom: 1px solid var(--line-soft); padding: 10px var(--s3); }
+  .trio-cell:last-child { border-bottom: 0; }
+  .trio-cell .n { grid-column: 1 / -1; }
   .kv { grid-template-columns: 100px 1fr; }
 }
 
@@ -284,6 +289,21 @@ select.input { appearance: none; padding-right: 30px;
   .radar-pin { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--s4); animation: sheet var(--t-med) ease-out; }
 }
 @media (pointer: coarse) and (max-width: 960px) { .radar-pin { bottom: var(--mobile-nav-h); } }
+@media (max-width: 700px) {
+  /* radar controls: toggle and company picker share one row, and the explanation takes less room */
+  .radar-tools { flex-wrap: nowrap; gap: var(--s2); }
+  .company-pick { flex: 1; min-width: 0; }
+  .company-pick > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* still the select's accessible name */
+  .company-pick .input { min-width: 0; width: 100%; }
+  .focusbar { padding: 8px var(--s3); gap: var(--s2); font-size: var(--fs-xs); min-height: 0; }
+}
+/* Touch: every standalone link or row a finger must hit is at least 44px tall (WCAG 2.2 target size). */
+.tap { display: inline-flex; align-items: center; min-height: 24px; }
+@media (pointer: coarse) {
+  .tap, .qbadge, .bar-link { min-height: var(--control-h); }
+  .bar-link { align-items: center; }
+  .quality-strip { padding-block: 2px; }
+}
 @keyframes sheet { from { transform: translateY(100%); } }
 .key-figures .stat .v { font-size: var(--fs-figure); }
 .minor-figures .stat { padding: var(--s3) var(--s4); }

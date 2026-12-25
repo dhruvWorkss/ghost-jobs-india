@@ -1,0 +1,8 @@
+{
+  "name": "ghost-jobs-india-devtools",
+  "private": true,
+  "description": "Development-only tooling. Nothing here is served: the site is the plain files in web/.",
+  "devDependencies": {
+    "axe-core": "^4.10.0"
+  }
+}
