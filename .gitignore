@@ -6,3 +6,4 @@ site/summary.json
 site/data/
 
 node_modules/
+_site/

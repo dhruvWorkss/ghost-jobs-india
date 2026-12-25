@@ -4,7 +4,7 @@ Which companies leave India job postings open for months, or keep reposting the 
 
 Job seekers spend hours on postings that may never lead to a hire. This project watches public company job boards every day and scores each open India posting for **ghost risk**, then ranks companies and publishes a dashboard.
 
-**Dashboard:** https://dhruvworkss.github.io/ghost-jobs-india/ , updated daily on GitHub Pages. It is styled as a tabloid newspaper, "The Ghost Times": a breaking-news ticker built from the day's numbers, a front page where every open job is one ink dot that regroups as you scroll (age histogram, entry-level roles, then an age-versus-risk chart that isolates the likely ghosts), a Viral Desk of nine well-known meme templates with captions generated from the live data, a swipe-the-job game, classified-ad cards for the riskiest jobs, a company ranking and an obituary page for vanished postings. Plain HTML, canvas and JavaScript, no framework or server. Meme images (in `site/memes/`) belong to their owners and come from imgflip's public template list; they are used as commentary and parody, and the jokes are about the data, not any company. Checked in headless Edge screenshots (desktop and phone width), not on real devices.
+**Site:** https://dhruvworkss.github.io/ghost-jobs-india/ , updated daily on GitHub Pages. An observatory for the Indian job market: a live radar with one shape per real open role, company and role pages, a side-by-side compare, saved roles, a plain-language page on how labels are made, and a data-quality panel that says when a scan was partial. Every label is a hint, never a claim that a job is fake.
 
 ## How it works
 
@@ -21,13 +21,13 @@ Job seekers spend hours on postings that may never lead to a hire. This project 
 | Vanished and came back | +10 |
 
    Bands: high = 50 or more, medium = 25 to 49, low = under 25.
-4. **Publish.** `ghostjobs/summary.py` builds one small JSON file and `site/index.html` shows a company league table, the riskiest open roles (with an early-career filter) and a trend line.
+4. **Publish.** The exporter writes five versioned JSON files. `scripts/build_site.py` combines them with the frontend in `web/` into the folder that GitHub Pages serves.
 
 Daily data lives on a separate `data` branch, so this branch stays clean.
 
 ## Data contract (versioned exports)
 
-Besides the dashboard's `summary.json`, every run now writes five versioned files to `site/data/` for the next frontend. Each carries `schema_version` and `generated_at`, and is checked against a JSON Schema in `ghostjobs/export/schemas/` before anything is written.
+Every run writes five versioned files to `site/data/`. Each carries `schema_version` and `generated_at`, and is checked against a JSON Schema in `ghostjobs/export/schemas/` before anything is written.
 
 | File | Contents |
 |---|---|
@@ -67,9 +67,9 @@ pip install -r requirements-dev.txt
 python -m ghostjobs.export --data data --out site/data --require-fresh
 ```
 
-## The new frontend (preview)
+## The frontend
 
-`web/` is a dependency-free frontend (HTML, CSS and ES modules, with ECharts vendored in `web/vendor/`). It reads only the versioned files in `site/data/` and is **not deployed yet**: the live site is still `site/index.html`. To preview it:
+`web/` is a dependency-free frontend (HTML, CSS and ES modules, with ECharts vendored in `web/vendor/`). It reads only the versioned data files and is what the daily workflow publishes (`web/` plus `data/`, without the dev-only `styleguide.html`). To preview it locally:
 
 ```bash
 python -m ghostjobs.export --data data --out site/data     # build the data files first
@@ -106,8 +106,9 @@ Performance: the charting library (about 330 KB compressed, the largest file) is
 python -m venv .venv && .venv/Scripts/pip install pytest      # Windows
 .venv/Scripts/python -m pytest -q                              # unit tests
 .venv/Scripts/python -m ghostjobs.collect --data data --limit 5
-.venv/Scripts/python -m ghostjobs.summary --data data --out site/summary.json
-# then open site/index.html through any static server, for example: python -m http.server -d site
+.venv/Scripts/python -m ghostjobs.export --data data --out site/data
+python scripts/build_site.py --data site/data --out _site   # exactly what gets published
+# then open _site through any static server, for example: python -m http.server -d _site
 ```
 
 The collector uses only the Python standard library.

@@ -65,12 +65,18 @@ jobs:
       - name: Export versioned data (refuses stale data)
         run: python -m ghostjobs.export --data data --out site/data --require-fresh
 
-      - name: Build the dashboard data
-        run: python -m ghostjobs.summary --data data --out site/summary.json
+      # Assemble what is published: the frontend in web/ plus the data files just exported. Dev-only files such as
+      # the style guide are left out, and the build fails if the entry page or any data file is missing.
+      - name: Assemble the site
+        run: |
+          python scripts/build_site.py --data site/data --out _site
+          test -f _site/index.html
+          test ! -e _site/styleguide.html
+          test -f _site/data/jobs.json
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
       - id: deploy
         uses: actions/deploy-pages@v4
